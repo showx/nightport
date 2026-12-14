@@ -1,0 +1,20 @@
+{
+  "identifier": "workspace",
+  "description": "The bundled workspace may manage saved hosts and their interactive SSH sessions.",
+  "webviews": [
+    "main"
+  ],
+  "permissions": [
+    "allow-list-hosts",
+    "allow-load-terminal-settings",
+    "allow-save-terminal-settings",
+    "allow-save-host",
+    "allow-set-host-favorite",
+    "allow-delete-host",
+    "allow-open-session",
+    "allow-close-session",
+    "allow-resize-session",
+    "allow-write-session",
+    "allow-ack-session"
+  ]
+}

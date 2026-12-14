@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeDevCommand": "npm exec -- vite --config vite.mobile.config.mjs"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ShellX",
+        "dragDropEnabled": false,
+        "theme": "Light",
+        "backgroundColor": "#f7f8f5",
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "capabilities": [
+        "workspace",
+        {
+          "identifier": "android-host-trust",
+          "webviews": ["main"],
+          "permissions": ["allow-forget-host-key"]
+        }
+      ],
+      "csp": "default-src 'none'; script-src 'self'; connect-src ipc: https://ipc.localhost; img-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'",
+      "devCsp": "default-src 'none'; script-src 'self'; connect-src 'self' ws://127.0.0.1:1420 ipc: https://ipc.localhost; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>ShellX</title>
+  <defs>
+    <linearGradient id="pine" x2="0.7" y2="1">
+      <stop stop-color="#26372e"/>
+      <stop offset="1" stop-color="#14201a"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0.3" y2="1">
+      <stop stop-color="#526455"/>
+      <stop offset="1" stop-color="#29392e"/>
+    </linearGradient>
+  </defs>
+  <path id="case" fill="url(#pine)" stroke="url(#rim)" stroke-width="2" d="M39 6h50q33 0 33 33v50q0 33-33 33H39Q6 122 6 89V39Q6 6 39 6Z"/>
+  <g id="prompt">
+    <path fill="#a3ce68" d="M25 35h20l28 28-29 29H24l29-29Z"/>
+    <path fill="#cff88a" d="M25 35h20l28 28H53Z"/>
+    <path fill="#c6f474" d="M67 79h36L90 92H54Z"/>
+  </g>
+</svg>
