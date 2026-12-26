@@ -9,6 +9,7 @@ use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use zeroize::{Zeroize, Zeroizing};
 
 const MAX_KEY: usize = 256 * 1024;
 
@@ -44,32 +45,40 @@ impl HostStore {
         private_dir(&dir.join("keys")).map_err(|e| e.to_string())?;
         let path = dir.join(key);
         let file = open_regular(&path, OpenOptions::new().read(true)).map_err(|e| e.to_string())?;
-        let mut bytes = Vec::new();
+        // Reserve once so growing the buffer cannot leave earlier fragments
+        // in freed allocations. Wipe partial reads and validation failures.
+        let mut bytes = Zeroizing::new(Vec::with_capacity(MAX_KEY + 1));
         file.take(MAX_KEY as u64 + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| e.to_string())?;
         if bytes.is_empty() || bytes.len() > MAX_KEY {
             return Err("私钥不能为空或超过 256 KiB。".into());
         }
-        let digest = URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes));
+        let digest = URL_SAFE_NO_PAD.encode(Sha256::digest(bytes.as_slice()));
         if path.file_name().and_then(|s| s.to_str()) != Some(digest.as_str()) {
             return Err("已导入的私钥内容发生变化，请重新导入。".into());
         }
-        String::from_utf8(bytes).map_err(|_| "私钥文件编码无效。".into())
+        String::from_utf8(std::mem::take(&mut *bytes)).map_err(|e| {
+            e.into_bytes().zeroize();
+            "私钥文件编码无效。".into()
+        })
     }
 
     fn import_key(&self, encoded: &str) -> Result<String, String> {
         if encoded.len() > MAX_KEY.div_ceil(3) * 4 {
             return Err("私钥文件最大为 256 KiB。".into());
         }
-        let bytes = STANDARD.decode(encoded).map_err(|_| "私钥文件编码无效。")?;
+        let mut bytes = Zeroizing::new(Vec::new());
+        STANDARD
+            .decode_vec(encoded, &mut bytes)
+            .map_err(|_| "私钥文件编码无效。")?;
         if bytes.is_empty() || bytes.len() > MAX_KEY {
             return Err("私钥不能为空或超过 256 KiB。".into());
         }
 
         let dir = self.dir.join("keys");
         private_dir(&dir).map_err(|e| e.to_string())?;
-        let filename = URL_SAFE_NO_PAD.encode(Sha256::digest(&bytes));
+        let filename = URL_SAFE_NO_PAD.encode(Sha256::digest(bytes.as_slice()));
         write_atomic(&dir, &filename, &bytes).map_err(|e| e.to_string())?;
         self.key_reference_dir()
             .join(filename)

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "ShellX",
+  "productName": "NightPort",
   "version": "0.1.0",
-  "identifier": "app.shellx.desktop",
+  "identifier": "com.shengsheng.nightport",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -13,14 +13,14 @@
     "windows": [
       {
         "label": "main",
-        "title": "ShellX",
+        "title": "NightPort",
         "width": 1240,
         "height": 820,
         "minWidth": 760,
         "minHeight": 520,
         "dragDropEnabled": false,
-        "theme": "Light",
-        "backgroundColor": "#f7f8f5"
+        "theme": "Dark",
+        "backgroundColor": "#0a1015"
       }
     ],
     "security": {

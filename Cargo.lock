@@ -2443,6 +2443,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
+name = "nightport"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "objc2-foundation",
+ "portable-pty",
+ "russh",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tauri",
+ "tauri-build",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "windows-sys 0.61.2",
+ "zeroize",
+]
+
+[[package]]
 name = "nix"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3814,26 +3835,6 @@ name = "shell-words"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc6fe69c597f9c37bfeeeeeb33da3530379845f10be461a66d16d03eca2ded77"
-
-[[package]]
-name = "shellx"
-version = "0.1.0"
-dependencies = [
- "base64 0.22.1",
- "objc2-foundation",
- "portable-pty",
- "russh",
- "rustix",
- "serde",
- "serde_json",
- "sha2",
- "tauri",
- "tauri-build",
- "tempfile",
- "tokio",
- "uuid",
- "windows-sys 0.61.2",
-]
 
 [[package]]
 name = "shlex"

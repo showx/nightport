@@ -8,11 +8,12 @@ fn main() {
         "delete_host",
         "open_session",
         "forget_host_key",
+        "reply_prompt",
         "close_session",
         "resize_session",
         "write_session",
         "ack_session",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
-        .expect("build ShellX resources and permissions");
+        .expect("build NightPort resources and permissions");
 }

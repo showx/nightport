@@ -35,8 +35,16 @@ impl Workspace {
 #[derive(Clone, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 enum SessionEvent {
-    Output { data: String },
-    Exit { message: String },
+    Output {
+        data: String,
+    },
+    #[cfg(any(mobile, all(test, feature = "mobile-ssh-test")))]
+    Prompt {
+        prompt: session::LoginPrompt,
+    },
+    Exit {
+        message: String,
+    },
 }
 
 // Filesystem locks, OS process creation, and a slow terminal write may all block.
@@ -80,8 +88,12 @@ async fn save_host(
     on_worker(app, move |w| {
         #[cfg(mobile)]
         {
-            w.hosts
-                .save_mobile(id.as_deref(), input, key_data.as_deref())
+            let key_data = key_data.map(zeroize::Zeroizing::new);
+            w.hosts.save_mobile(
+                id.as_deref(),
+                input,
+                key_data.as_deref().map(String::as_str),
+            )
         }
         #[cfg(desktop)]
         {
@@ -126,6 +138,7 @@ async fn forget_host_key(
 async fn open_session(
     app: AppHandle,
     host_id: String,
+    target: Host,
     session_id: String,
     cols: u16,
     rows: u16,
@@ -134,7 +147,18 @@ async fn open_session(
     let page = app.state::<Workspace>().page.load(Ordering::SeqCst);
     on_worker(app, move |w| {
         let host = w.hosts.get(&host_id)?;
+        // The address shown by a login prompt must match the saved profile
+        // even if another window edited it while this page was open.
+        if host.address != target.address
+            || host.port != target.port
+            || host.username != target.username
+            || host.identity_file != target.identity_file
+        {
+            return Err("主机配置已更改，请重新加载主机库后再连接。".into());
+        }
         let exit = events.clone();
+        #[cfg(any(mobile, all(test, feature = "mobile-ssh-test")))]
+        let prompts = events.clone();
         w.sessions.start(
             &session_id,
             &host,
@@ -148,6 +172,8 @@ async fn open_session(
                     })
                     .is_ok()
             },
+            #[cfg(any(mobile, all(test, feature = "mobile-ssh-test")))]
+            move |prompt| prompts.send(SessionEvent::Prompt { prompt }).is_ok(),
             move |status| {
                 let message = match status {
                     Some(0) => "会话已结束".to_owned(),
@@ -165,6 +191,17 @@ async fn open_session(
         Ok(())
     })
     .await
+}
+
+#[cfg(mobile)]
+#[tauri::command]
+fn reply_prompt(
+    state: State<'_, Workspace>,
+    session_id: String,
+    prompt_id: u32,
+    answer: Option<String>,
+) -> Result<(), String> {
+    state.sessions.reply_prompt(&session_id, prompt_id, answer)
 }
 
 #[tauri::command]
@@ -243,7 +280,7 @@ pub fn run() {
         .setup(|app| {
             let data_dir = app.path().app_local_data_dir()?;
             #[cfg(target_os = "android")]
-            let data_dir = data_dir.join("no_backup").join("shellx");
+            let data_dir = data_dir.join("no_backup").join("nightport");
             let hosts = HostStore::open(&data_dir).map_err(std::io::Error::other)?;
             #[cfg(target_os = "ios")]
             storage::exclude_directory_from_backup(&data_dir)?;
@@ -282,10 +319,12 @@ pub fn run() {
             resize_session,
             close_session,
             #[cfg(mobile)]
+            reply_prompt,
+            #[cfg(mobile)]
             forget_host_key
         ])
         .build(tauri::generate_context!())
-        .expect("无法启动 ShellX")
+        .expect("无法启动 NightPort")
         .run(|app, event| {
             if matches!(event, tauri::RunEvent::Exit)
                 && let Some(w) = app.try_state::<Workspace>()

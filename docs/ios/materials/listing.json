@@ -1,0 +1,10 @@
+{
+  "locale": "zh-Hans",
+  "name": "NightPort · SSH 终端",
+  "subtitle": "随时连接，掌控远程主机",
+  "promotional_text": "粘贴常用的 SSH 命令，核对后保存。下次轻点主机就能发起连接。用标签切换会话，用放大镜查找刚才的输出，Esc、Tab 和方向键也都在屏幕上。",
+  "keywords": "远程登录,服务器管理,命令行,移动运维,Linux,密钥认证,控制台,局域网",
+  "primary_category": "开发者工具",
+  "secondary_category": "工具",
+  "sku_suggestion": "NIGHTPORT-IOS-001"
+}

@@ -1,0 +1,12 @@
+NightPort is an SSH client for iPhone and iPad with a Simplified Chinese interface. It requires no app account. Users connect to authorized servers and run commands on those servers. The sign-in credentials provided here are for an isolated SSH server reserved for review.
+
+Host: {{SSH_HOST}}
+Port: {{SSH_PORT}}
+Expected host key fingerprint: {{SSH_SHA256}}
+
+1. In 主机库 (Hosts), tap 添加主机 (Add Host) or +. Enter Review in 名称 (Name), the host in 地址 (Address), the port in 端口 (Port), and the supplied username in 用户名 (Username). Leave the group and private key empty. Tap 保存主机 (Save).
+2. Tap Review. On the first connection, compare the displayed SHA256 fingerprint with the one above. If it differs, cancel and contact us. If it matches, tap 信任并连接 (Trust and Connect). Enter the supplied password in 登录密码 and tap 登录 (Log In).
+3. Tap the terminal or keyboard icon. Type echo NightPort and press Return. Tap the magnifying glass to search for NightPort. Close search. If the keyboard is visible, tap the keyboard icon to hide it. Tap the sliders to preview terminal settings, then tap 取消 (Cancel).
+4. In 设置 (Settings), select a color theme or open 隐私政策 (Privacy Policy). The local network permission is used for connections to local hosts.
+
+The hosts and terminal output in the screenshots are illustrative. A fresh installation has an empty host library. No private key or personal server is needed to use the review account.

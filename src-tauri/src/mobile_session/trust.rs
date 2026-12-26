@@ -1,4 +1,4 @@
-use super::{Result, Terminal};
+use super::{PromptKind, Result, Terminal};
 use crate::hosts::Host;
 use crate::storage::{open_regular, write_atomic};
 use russh::keys::{HashAlg, PublicKey};
@@ -99,12 +99,19 @@ pub(super) async fn verify(
     if check(dir, &endpoint, key, false)? {
         return Ok(());
     }
-    let prompt = format!(
-        "首次连接 {endpoint}\r\n{} 主机指纹为 {}\r\n请核对指纹，输入 yes 信任此主机 (yes/no)：",
-        key.algorithm(),
-        key.fingerprint(HashAlg::Sha256)
-    );
-    if term.read_line(&prompt, true).await? != "yes" {
+    let algorithm = key.algorithm().to_string();
+    let fingerprint = key.fingerprint(HashAlg::Sha256).to_string();
+    let message = format!("首次连接 {endpoint}\r\n{algorithm} 主机指纹为 {fingerprint}\r\n");
+    term.output.write(message.as_bytes()).await?;
+    let answer = term
+        .prompts
+        .ask(PromptKind::HostKey {
+            endpoint: endpoint.clone(),
+            algorithm,
+            fingerprint,
+        })
+        .await?;
+    if answer.as_str() != "yes" {
         return Err("未信任此主机，连接已取消。".into());
     }
     check(dir, &endpoint, key, true)?;
@@ -152,6 +159,7 @@ mod tests {
             identity_file: None,
             group: None,
             favorite: false,
+            badge: Default::default(),
         };
         let key = parse_public_key_base64(
             "AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ",

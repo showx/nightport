@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: file:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="site-template/nightport-icon.png" type="image/png">
+<title>NightPort · App Store 提交资料</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding:24px;color-scheme:dark;background:#0a1015;color:#eff6fa;font:16px/1.67 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;--accent:#96f4cc;--line:#293742;--muted:#a6b6c4}
+body{margin:0}main,header,nav,footer{width:min(1100px,91vw);margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:28px 0}
+header b{display:flex;align-items:center;gap:10px;font-size:24px;letter-spacing:-1px}
+header img{width:40px;height:auto;border-radius:23%;border:none}small,footer,aside,p,li{color:var(--muted)}a{color:var(--accent);text-underline-offset:4px}
+nav{display:flex;gap:24px;overflow:auto;border-bottom:1px solid var(--line);padding:0 0 14px;white-space:nowrap;scrollbar-width:thin}
+nav a{text-decoration:none;color:#d3dfe6;font-size:14px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,4.4vw,51px);line-height:1.2;letter-spacing:-.035em}h2{font-size:26px;line-height:1.3;margin-bottom:14px}h3{font-size:17px}
+.hero{position:relative;background:#0a1015;padding:46px 0;isolation:isolate}
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 0 0 40%;background:url('site-template/fjord.png') center/cover;image-rendering:pixelated;mask-image:radial-gradient(ellipse 53% 57%,#000 45%,transparent)}
+.hero p{margin-top:14px;max-width:52%;line-height:1.8}
+section{padding:36px 0;border-top:1px solid var(--line)}
+strong,.warn{color:#ffd19f;font-weight:580}p+p{margin-top:12px}ul,ol{margin:14px 0;padding-left:1.35em}li{padding:4px 0}li b{color:#fff;font-weight:550}
+code,pre{font:14px/1.75 Menlo,monospace}code{color:#d2dfe8;overflow-wrap:anywhere}
+button,.export{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:550;line-height:1.4;font-family:inherit;font-size:14px;border:1px solid #3c5556;color:var(--accent);border-radius:10px;background:#142525;padding:9px 15px;cursor:pointer}
+button:hover{background:#1c3636}button:disabled{opacity:.48;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+article{background:#121c24;padding:18px 21px;min-width:0;border-radius:14px}article.block{grid-column:1/-1}
+.top,.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.top{justify-content:space-between}
+.top>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.value{white-space:pre-wrap;margin-top:10px;overflow-wrap:anywhere;line-height:1.78}
+aside{font-size:14px;margin-top:18px}figure{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:18px 0 0}
+figure a{display:block;min-width:0}img{display:block;width:100%;height:auto;border-radius:7px;border:1px solid #344250}
+select,input{display:block;width:100%;border:1px solid #39505c;border-radius:9px;padding:11px;font:inherit;color:#f1f8fa;background:#111b22;margin-top:6px}
+label{display:block;font-size:14px;color:#cbd8e2}select{max-width:320px}.actions{margin:15px 0}
+section>label{margin:20px 0}a.plain{color:inherit}#inputs{grid-template-columns:2fr 1fr}#inputs label:last-child{grid-column:1/-1}
+#notes{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:15px}#feedback{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:11px 20px;max-width:90vw;width:max-content;background:#b4ffe0;color:#10261d;border-radius:24px;box-shadow:0 4px 20px #0006}
+footer{border-top:1px solid var(--line);padding:22px 0 44px;font-size:14px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.hero{padding:23px 0 130px}.hero::before{inset:auto 0 0;height:130px}.hero p{max-width:100%}figure{grid-template-columns:repeat(3,1fr)}
+.top{gap:6px}.top>div{gap:6px}article{padding:15px}header{flex-wrap:wrap;gap:5px}nav{gap:20px}section{padding:28px 0}h2{font-size:23px}}
+</style>
+<header><b><img src="site-template/nightport-icon.png" alt="" width="40" height="40"> NightPort</b><small id="build"></small></header>
+<nav><a href="#app">建档信息</a><a href="#copy">商店文案</a><a href="#media">截图</a><a href="#site">公开网页</a><a href="#review">审核备注</a><a href="#check">送审检查</a></nav>
+<main>
+<div class="hero"><h1>App Store 提交资料</h1><p>简体中文首发 · iPhone 与 iPad<br>逐项复制文案，离线生成网页和审核备注。<br>填写内容不会自动保存。</p></div>
+<section id="app">
+<h2>建档信息</h2>
+<p class="warn">名称可用性尚未确认。请在 App Store Connect 的简体中文本地化中核实应用名称，并核查名称权利。设备上显示 NightPort。</p>
+<div class="grid" id="record"></div>
+<aside>建议主类别为开发者工具，次类别可选工具。SKU 是新建记录时的建议值，已有记录沿用原值。首次发布无需填写「此版本的新功能」。版权填取得权利的年份和实际权利人，无需另写 ©。<a href="https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/">Apple 字段说明</a></aside>
+</section>
+<section id="copy">
+<h2>简体中文商店文案</h2>
+<div class="grid" id="fields"></div>
+<aside><a href="materials/testflight.zh-Hans.txt">TestFlight 测试说明</a> · <a href="listing-zh-Hans.txt">全部字段纯文本</a></aside>
+</section>
+<section id="media">
+<div class="top"><h2>上传截图</h2><div><a href="preview.png">预览前三张</a><a href="overview.png">查看三组全图</a></div></div>
+<p>每个尺寸使用对应 upload 文件夹里的 7 张 PNG，按文件名前的序号排列。点缩略图查看原尺寸。不要上传总览图、测试记录或整个压缩包。</p>
+<label>设备和尺寸<select id="device"></select></label>
+<code id="folder"></code><figure id="shots"></figure>
+<aside>原始截图另存于 screenshots 文件夹。<a href="app-icon-1024.png">1024 像素图标</a>供核对，当前应用已包含该图标。<a href="https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/">Apple 截图规格</a></aside>
+</section>
+<section id="site">
+<h2>生成公开网页</h2>
+<p>填入可公开的真实信息，分别下载以下两个文件。将它们按原文件名放到同一公开 HTTPS 目录，检查无需登录即可打开，再把实际链接分别填入「App 隐私」和版本的「支持 URL」。本页面不会发布网站。</p>
+<div class="grid">
+<label>公开的开发者或发行者名称<input id="publisher" maxlength="160" autocomplete="off" required></label>
+<label>对外支持邮箱<input type="email" id="email" maxlength="254" autocomplete="off" required></label>
+</div>
+<div class="actions"><button id="privacy" disabled>下载 privacy.html</button><button id="support" disabled>下载 support.html</button></div>
+<aside>预览未填写的<a href="site-template/privacy.html">隐私政策</a>与<a href="site-template/support.html">支持页</a>。请按发行地要求补充其他必要联系方式。仅公开两份定稿，勿将整套资料托管到公开网站。</aside>
+</section>
+<section id="review">
+<h2>生成英文审核备注</h2>
+<p>请准备 Apple 审核员在公网能访问的隔离 SSH 测试环境，支持密码登录并允许执行 echo NightPort。使用经管理员核实的完整 SHA256 主机指纹。截图中的回环地址与测试域名无法用于审核。</p>
+<p class="warn">不要在这里输入密码、私钥或登录名。仅在 App Store Connect 审核登录栏填写专用账号与密码，并在审核期间保持可用。</p>
+<div class="grid" id="inputs">
+<label>审核服务器主机名或公网 IPv4<input id="host" autocomplete="off" maxlength="253" spellcheck="false" required></label>
+<label>端口<input id="port" inputmode="numeric" type="number" min="1" max="65535" required step="1" value="22"></label>
+<label>审核服务器主机指纹<input id="fp" placeholder="SHA256:…" autocomplete="off" maxlength="51" spellcheck="false" required></label>
+</div>
+<div class="actions"><button id="copyNotes" disabled>复制英文备注</button><small id="count"></small></div>
+<article><div id="notes" lang="en"></div></article>
+<aside>填写后仍需从外网实际测试连通性和指纹。审核联系人另填姓名、可接听的国际格式电话和邮箱。<a href="materials/review-notes.en.txt">查看备注模板</a></aside>
+</section>
+<section id="check">
+<h2>送审前核对</h2>
+<ol>
+<li>落实产品名称、权利人和支持渠道，核对定价、销售地区与账户协议。</li>
+<li>确认两个公开网址正常、审核账户可用、指纹匹配，复核上架地区要求。</li>
+<li>按<a href="compliance.md">问卷参考</a>逐项确认隐私、年龄分级和加密出口信息。iOS 包含内置 SSH 加密库。</li>
+<li>用真机验证登录、网络中断、密钥导入、前后台与横竖屏。完成分发签名和上传后，选择正确的构建。<b>资料包中没有可上传的 IPA。</b></li>
+<li>按需选择手动发布，添加以供审核，再进入草稿确认并提交。<a href="https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/">查看 Apple 操作说明</a></li>
+</ol>
+<a href="README.md">提交清单与来源</a> · <a href="compliance.md">隐私、年龄与加密参考</a>
+</section>
+</main>
+<footer>NightPort · 资料离线使用，无需开发者账号登录。<a href="#app">回到建档信息 ↑</a></footer>
+<div id="feedback" role="status" hidden></div>
+<script id="config" type="application/json">__PAYLOAD__</script>
+<script>
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('config').textContent);
+const bytes = text => new TextEncoder().encode(text).length;
+byId('build').textContent = data.version + ' (' + data.build + ')  /  iOS ' + data.minOS + '+';
+let timer;
+async function copy(node) {
+  const message = byId('feedback');
+  try {await navigator.clipboard.writeText(node.textContent);message.textContent='已复制';}
+  catch {
+    const selection=window.getSelection();
+    selection.selectAllChildren(node);
+    message.textContent=document.execCommand('copy') ? '已复制' : '已选中，请使用系统复制快捷键';
+  }
+  message.hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>message.hidden=true,2200);
+}
+for(const [id, label, text, stat] of data.fields){
+  const parent = byId(id);
+  const field=document.createElement('article');
+  if (id==='fields') field.className='block';
+  field.innerHTML='<div class="top"><div><h3></h3><small></small></div><button>复制</button></div><div class="value"></div>';
+  field.querySelector('h3').textContent=label;
+  field.querySelector('small').textContent=stat;
+  const val=field.querySelector('.value');
+  val.textContent=text;
+  const btn=field.querySelector('button');btn.setAttribute('aria-label','复制'+label);
+  btn.onclick=()=>copy(val);
+  parent.append(field);
+}
+const pick = byId('device');
+for(const set of data.groups)pick.add(new Option(set.label,set.id));
+pick.onchange=()=>{
+  const {id,pages}=data.groups[pick.selectedIndex];
+  const dir='upload/'+id+'/';
+  byId('folder').textContent=dir;
+  byId('shots').replaceChildren(...pages.map(p=>{
+    const a=document.createElement('a'),img=document.createElement('img');
+    a.href=img.src=dir+p.filename;img.alt=p.label;a.append(img);return a;
+  }));
+};
+pick.onchange();
+const publisher=byId('publisher'),email=byId('email');
+function refreshSite(){
+  const allowed=publisher.value.trim() && !/[{}]/.test(publisher.value+email.value) && email.validity.valid && email.value.split('@').at(-1).includes('.');
+  byId('privacy').disabled=byId('support').disabled=!allowed;
+}
+publisher.oninput=email.oninput=refreshSite;
+const escapeHTML=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+for (const kind of ['support','privacy'])byId(kind).onclick=()=>{
+  const mailto='mailto:'+encodeURIComponent(email.value).replace('%40','@');
+  const html=data.templates[kind].replace('<dd>{{EMAIL}}</dd>',()=>'<dd><a href="'+mailto+'">{{EMAIL}}</a></dd>')
+    .replaceAll('{{PUBLISHER}}',()=>escapeHTML(publisher.value.trim())).replaceAll('{{EMAIL}}',()=>escapeHTML(email.value));
+  const a=document.createElement('a');
+  a.download=kind+'.html';a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+const host=byId('host'),port=byId('port'),fp=byId('fp');
+function refreshReview(){
+  const name=host.value.trim().toLowerCase();
+  const validName=name.includes('.') && name.split('.').every(n=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(n))
+    && !/(?:^|\.)(?:example|local|invalid|test|localhost|example\.(?:com|net|org))$/.test(name)
+    && !/^(?:127\.|10\.|0\.|192\.168\.|169\.254\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)/.test(name)
+    && (!/^[.0-9]+$/.test(name) || (name.split('.').length===4 && name.split('.').every(n=>Number(n)<=255)));
+  const fingerprint=fp.value.trim();
+  const text=data.notes.replaceAll('{{SSH_HOST}}',validName ? name : '{{SSH_HOST}}')
+    .replaceAll('{{SSH_PORT}}',port.validity.valid ? String(port.valueAsNumber) : '{{SSH_PORT}}')
+    .replaceAll('{{SSH_SHA256}}',/^SHA256:[A-Za-z0-9+/]{43}=?$/.test(fingerprint) ? fingerprint : '{{SSH_SHA256}}');
+  byId('notes').textContent=text;
+  const partial=text.includes('{{');
+  byId('copyNotes').disabled=partial || bytes(text)>4000;
+  byId('count').textContent=partial ? '待补充或核对标记字段' : bytes(text)+' / 4000 字节';
+}
+host.oninput=port.oninput=fp.oninput=refreshReview;
+byId('copyNotes').onclick=()=>copy(byId('notes'));
+refreshReview();refreshSite();
+</script></html>

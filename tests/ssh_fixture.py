@@ -44,25 +44,38 @@ class FixtureSession(asyncssh.SSHServerSession):
 async def main():
     key = asyncssh.generate_private_key("ssh-ed25519")
     client_key = asyncssh.read_public_key("client.pub") if Path("client.pub").exists() else None
-    password = os.environ.pop("SHELLX_FIXTURE_PASSWORD")
+    password = os.environ.pop("NIGHTPORT_FIXTURE_PASSWORD")
 
     class Server(asyncssh.SSHServer):
+        interactive = False
+
         def begin_auth(self, username):
             with Path("auth.count").open("a", encoding="ascii") as output:
                 output.write("1\n")
+            self.interactive = username == "nightport-interactive"
             return True
 
         def password_auth_supported(self):
-            return True
+            return not self.interactive
+
+        def kbdint_auth_supported(self):
+            return self.interactive
+
+        def get_kbdint_challenge(self, username, lang, submethods):
+            return ("Verification", "Confirm your account\r\nThen enter the code", "en",
+                    [("Account", True), ("Code", False)])
+
+        def validate_kbdint_response(self, username, responses):
+            return self.interactive and responses == ["test-account", password]
 
         def validate_password(self, username, supplied):
-            return username == "shellx-test" and supplied == password
+            return username == "nightport-test" and supplied == password
 
         def public_key_auth_supported(self):
             return client_key is not None
 
         def validate_public_key(self, username, supplied):
-            return username == "shellx-test" and supplied == client_key
+            return username == "nightport-test" and supplied == client_key
 
         def session_requested(self):
             return FixtureSession(lambda: listener.update(
@@ -71,7 +84,7 @@ async def main():
 
     async with await asyncssh.listen(
         "127.0.0.1", 0, server_factory=Server, server_host_keys=[key],
-        config=None, line_editor=False, kbdint_auth=False,
+        config=None, line_editor=False, kbdint_auth=True,
     ) as listener:
         Path("ready.tmp").write_text(json.dumps([listener.get_port(), key.get_fingerprint()]))
         Path("ready.tmp").replace("ready.json")

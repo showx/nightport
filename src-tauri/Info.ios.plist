@@ -3,12 +3,21 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDisplayName</key>
-  <string>ShellX</string>
+  <string>NightPort</string>
   <key>CFBundleDevelopmentRegion</key>
   <string>zh-Hans</string>
   <key>CFBundleLocalizations</key>
   <array><string>zh-Hans</string></array>
+  <key>UIUserInterfaceStyle</key>
+  <string>Dark</string>
+  <key>UIApplicationSceneManifest</key>
+  <dict>
+    <key>UIApplicationSupportsMultipleScenes</key>
+    <false/>
+    <key>UISceneConfigurations</key>
+    <dict/>
+  </dict>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>当你连接局域网中的 SSH 主机时，ShellX 需要访问本地网络。</string>
+  <string>当你连接局域网中的 SSH 主机时，NightPort 需要访问本地网络。</string>
 </dict>
 </plist>

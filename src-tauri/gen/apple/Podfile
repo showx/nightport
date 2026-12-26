@@ -1,13 +1,13 @@
 # Uncomment the next line to define a global platform for your project
 
-target 'shellx_iOS' do
+target 'nightport_iOS' do
 platform :ios, '17.0'
-  # Pods for shellx_iOS
+  # Pods for nightport_iOS
 end
 
-target 'shellx_macOS' do
+target 'nightport_macOS' do
 platform :osx, '11.0'
-  # Pods for shellx_macOS
+  # Pods for nightport_macOS
 end
 
 # Delete the deployment target for iOS and macOS, causing it to be inherited from the Podfile

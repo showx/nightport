@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 192" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="#bafb78" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#bafb78" stop-opacity=".32"/>
+      <stop offset=".88" stop-color="#a0e37a" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#7ab89a" stop-opacity=".28"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#fade)" stroke-width=".9">
+    <path d="M0 152C182 118 110 9 303 83S412 124 495 45"/>
+    <path d="M0 150C176 115 117 15 306 85S411 116 495 40"/>
+    <path d="M0 148C170 112 124 21 309 87S410 108 495 35"/>
+    <path d="M0 146C164 109 131 27 312 89S409 100 495 30"/>
+    <path d="M0 144C158 106 138 33 315 91S408 92 495 25"/>
+    <path d="M0 142C152 103 145 39 318 93S407 84 495 20"/>
+    <path d="M0 140C146 100 152 45 321 95S406 76 495 15"/>
+    <path d="M0 138C140 97 159 51 324 97S405 68 495 10"/>
+    <path d="M0 136C134 94 166 57 327 99S404 60 495 5"/>
+    <path d="M0 134C128 91 173 63 330 101S403 52 495 0"/>
+    <path d="M0 132C122 88 180 69 333 103S402 44 495 -5"/>
+    <path d="M0 130C116 85 187 75 336 105S401 36 495 -10"/>
+    <path d="M0 128C110 82 194 81 339 107S400 28 495 -15"/>
+    <path d="M0 126C104 79 201 87 342 109S399 20 495 -20"/>
+    <path d="M0 124C98 76 208 93 345 111S398 12 495 -25"/>
+    <path d="M0 122C92 73 215 99 348 113S397 4 495 -30"/>
+    <path d="M0 120C86 70 222 105 351 115S396 -4 495 -35"/>
+    <path d="M0 118C80 67 229 111 354 117S395 -12 495 -40"/>
+  </g>
+</svg>

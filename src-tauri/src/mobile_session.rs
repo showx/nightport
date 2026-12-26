@@ -3,17 +3,24 @@ use russh::ChannelMsg;
 use russh::client;
 use russh::keys::{Algorithm, HashAlg, PublicKeyOrCertificate};
 use std::collections::HashMap;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tokio::sync::{Semaphore, mpsc, oneshot, watch};
 use tokio::time::timeout;
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 #[path = "mobile_session/login.rs"]
 mod login;
+#[path = "mobile_session/prompt.rs"]
+mod prompt;
 #[path = "mobile_session/trust.rs"]
 mod trust;
+
+use prompt::{InputMode, Prompts};
+pub use prompt::{LoginPrompt, PromptKind};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 type Size = (u16, u16);
@@ -63,6 +70,7 @@ struct Terminal {
     input: mpsc::Receiver<Vec<u8>>,
     size: watch::Receiver<Size>,
     output: Arc<Output>,
+    prompts: Prompts,
 }
 
 // Only the first verifier callback can ask for trust. Later callbacks must match it.
@@ -114,7 +122,16 @@ async fn connect(host: &Host, dir: &Path, term: &mut Terminal) -> Result<client:
         tokio::net::TcpStream::connect((host.address.as_str(), host.port)),
     )
     .await
-    .map_err(|_| "连接服务器超时。")??;
+    .map_err(|_| "连接服务器超时，请检查地址、端口和网络权限。")?
+    .map_err(|e| match e.kind() {
+        ErrorKind::ConnectionRefused => "服务器拒绝连接，请检查 SSH 服务和端口。".to_owned(),
+        ErrorKind::NetworkUnreachable
+        | ErrorKind::HostUnreachable
+        | ErrorKind::PermissionDenied => {
+            "无法访问服务器，请检查网络连接和系统中的本地网络访问权限。".to_owned()
+        }
+        _ => format!("无法连接服务器，请检查地址和网络。{e}"),
+    })?;
     stream.set_nodelay(true)?;
     let (first, key_rx) = oneshot::channel();
     let handshake = client::connect_stream(
@@ -125,28 +142,66 @@ async fn connect(host: &Host, dir: &Path, term: &mut Terminal) -> Result<client:
             accepted: None,
         },
     );
-    let verify = async {
-        let (key, reply) = timeout(DEADLINE, key_rx)
-            .await
-            .map_err(|_| "SSH 握手超时。")??;
-        trust::verify(host, dir, &key, term).await?;
-        reply.send(true).map_err(|_| "SSH 连接已关闭。")?;
-        Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())
+    // Time out network phases independently. Comparing the fingerprint
+    // should not consume the deadline for completing the handshake.
+    tokio::pin!(handshake);
+    let (key, reply) = tokio::select! {
+        biased;
+        result = &mut handshake => {
+            result?;
+            return Err("服务器未提供主机密钥。".into());
+        }
+        result = timeout(DEADLINE, key_rx) => result
+            .map_err(|_| "SSH 握手超时。")?
+            .map_err(|_| "SSH 握手中断。")?,
     };
-    let (handle, ()) = tokio::try_join!(async { Ok(handshake.await?) }, verify)?;
-    Ok(handle)
+    trust::verify(host, dir, &key, term).await?;
+    reply.send(true).map_err(|_| "SSH 连接已关闭。")?;
+    Ok(timeout(DEADLINE, handshake)
+        .await
+        .map_err(|_| "SSH 握手超时。")??)
+}
+
+async fn wait_for_shell(reader: &mut russh::ChannelReadHalf, output: &Output) -> Result<()> {
+    // Both requests use want_reply. Some servers send output before the
+    // second acknowledgement, so keep it visible while waiting.
+    let mut successes = 0;
+    while let Some(msg) = reader.wait().await {
+        match msg {
+            ChannelMsg::Success => {
+                successes += 1;
+                if successes == 2 {
+                    return Ok(());
+                }
+            }
+            ChannelMsg::Data { data } | ChannelMsg::ExtendedData { data, .. } => {
+                output.write(&data).await?;
+            }
+            ChannelMsg::Failure => return Err("服务器拒绝了终端或 Shell 请求。".into()),
+            ChannelMsg::Close => break,
+            _ => {}
+        }
+    }
+    Err("服务器在启动终端前关闭了连接。".into())
 }
 
 async fn run(host: &Host, dir: &Path, term: &mut Terminal) -> Result<Option<u32>> {
     let mut client = connect(host, dir, term).await?;
     login::authenticate(&mut client, host, dir, term).await?;
-    let channel = client.channel_open_session().await?;
-    let (cols, rows) = *term.size.borrow_and_update();
-    channel
-        .request_pty(true, "xterm-256color", cols.into(), rows.into(), 0, 0, &[])
-        .await?;
-    channel.request_shell(true).await?;
-    let (mut reader, writer) = channel.split();
+    let (mut reader, writer) = timeout(DEADLINE, async {
+        let channel = client.channel_open_session().await?;
+        let (cols, rows) = *term.size.borrow_and_update();
+        channel
+            .request_pty(true, "xterm-256color", cols.into(), rows.into(), 0, 0, &[])
+            .await?;
+        channel.request_shell(true).await?;
+        let (mut reader, writer) = channel.split();
+        wait_for_shell(&mut reader, &term.output).await?;
+        Ok::<_, Box<dyn std::error::Error + Send + Sync>>((reader, writer))
+    })
+    .await
+    .map_err(|_| "服务器启动终端超时。")??;
+    term.prompts.ready()?;
     let incoming = async {
         let mut code = None;
         while let Some(msg) = reader.wait().await {
@@ -185,6 +240,7 @@ struct Session {
     size: watch::Sender<Size>,
     output: Arc<Output>,
     stop: watch::Sender<()>,
+    mode: Arc<Mutex<InputMode>>,
 }
 
 #[derive(Default)]
@@ -208,6 +264,7 @@ impl Sessions {
         cols: u16,
         rows: u16,
         on_output: impl Fn(Vec<u8>) -> bool + Send + 'static,
+        on_prompt: impl Fn(LoginPrompt) -> bool + Send + 'static,
         on_exit: impl FnOnce(Option<u32>) + Send + 'static,
     ) -> std::result::Result<(), String> {
         Uuid::parse_str(id).map_err(|_| "会话标识无效。")?;
@@ -222,6 +279,7 @@ impl Sessions {
         let (input, input_rx) = mpsc::channel(8);
         let (size, size_rx) = watch::channel(initial_size);
         let (stop, mut stopped) = watch::channel(());
+        let mode = Arc::new(Mutex::new(InputMode::default()));
         let output = Arc::new(Output {
             credit: Semaphore::new(WINDOW),
             pending: Mutex::default(),
@@ -231,12 +289,14 @@ impl Sessions {
             input: input_rx,
             size: size_rx,
             output: output.clone(),
+            prompts: Prompts::new(mode.clone(), on_prompt),
         };
         let session = Arc::new(Session {
             input,
             size,
             output,
             stop,
+            mode,
         });
         let host = host.clone();
         let dir = data_dir.to_owned();
@@ -286,10 +346,28 @@ impl Sessions {
         if data.len() > MAX_INPUT {
             return Err("单次终端输入最多为 64 KiB。".into());
         }
-        self.find(id)?
+        let session = self.find(id)?;
+        if !matches!(*session.mode.lock().unwrap(), InputMode::Shell) {
+            return Err("登录完成后才能向终端发送输入。".into());
+        }
+        session
             .input
             .blocking_send(data.to_vec())
             .map_err(|_| "会话已结束。".into())
+    }
+
+    pub fn reply_prompt(
+        &self,
+        id: &str,
+        prompt_id: u32,
+        answer: Option<String>,
+    ) -> std::result::Result<(), String> {
+        let answer = answer.map(Zeroizing::new);
+        self.find(id)?
+            .mode
+            .lock()
+            .unwrap()
+            .answer(prompt_id, answer)
     }
 
     pub fn resize(&self, id: &str, cols: u16, rows: u16) -> std::result::Result<(), String> {

@@ -1,4 +1,6 @@
 import { Channel, invoke } from '@tauri-apps/api/core';
+import { terminalColors } from './appearance';
+import { LoginDialog, type LoginPrompt } from './login';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { defaultTerminalSettings, installTerminalSettings } from './terminal-settings';
@@ -6,10 +8,10 @@ import { TerminalSearch } from './terminal-search';
 import '@xterm/xterm/css/xterm.css';
 import { button, el, endpoint, errorText, iconButton, isIOS, isMobile, type Host } from './ui';
 
-type SessionEvent = { type: 'output'; data: string } | { type: 'exit'; message: string };
+type SessionEvent = { type: 'prompt'; prompt: LoginPrompt } | { type: 'output'; data: string } | { type: 'exit'; message: string };
 type Phase = 'starting' | 'open' | 'ended';
 const phaseLabel: Record<Phase, string> = {
-  starting: '正在启动', open: isMobile ? '会话进行中' : 'SSH 进程运行中', ended: '已结束',
+  starting: '正在连接', open: isMobile ? '已连接' : 'SSH 进程运行中', ended: '已结束',
 };
 const maxPendingInput = 1024 * 1024;
 interface Session {
@@ -23,6 +25,8 @@ interface Session {
   tabButton: HTMLButtonElement;
   tabStatus: HTMLSpanElement;
   phase: Phase;
+  prompt?: LoginPrompt;
+  passwordAsked?: boolean;
   message: string;
   closed: boolean;
   started: Promise<void>;
@@ -56,6 +60,7 @@ function* inputChunks(data: string) {
 
 export class Terminals {
   readonly preferencesReady: Promise<void>;
+  private readonly login = new LoginDialog();
   private sessions = new Map<string, Session>();
   private selected?: Session;
   private resizeFrame = 0;
@@ -70,6 +75,8 @@ export class Terminals {
     private notify: (message: string) => void,
     private savedHost: (id: string) => Host | undefined,
   ) {
+    // If a settings sheet is already open, wait for it to close.
+    document.addEventListener('close', () => this.showPrompt(), true);
     new ResizeObserver(() => this.scheduleFit()).observe(el('terminal-panes'));
     this.preferencesReady = installTerminalSettings(() => this.preferences, settings => {
       const scrollbackChanged = this.preferences.scrollback !== settings.scrollback;
@@ -131,12 +138,19 @@ export class Terminals {
       toolbar.append(key);
     }
   }
+  refreshColors() {
+    const colors = terminalColors();
+    for (const { terminal } of this.sessions.values()) {
+      terminal.options.theme = { ...terminal.options.theme, ...colors };
+    }
+  }
   setVisible(visible: boolean) {
     this.visible = visible;
     this.search.setTerminal(visible ? this.selected?.terminal : undefined);
+    this.showPrompt();
     if (visible && this.selected) {
       this.scheduleFit();
-      this.selected.terminal.focus();
+      if (this.selected.phase === 'open') this.selected.terminal.focus();
     }
   }
   connect(host: Host) {
@@ -168,10 +182,10 @@ export class Terminals {
       ...this.preferences, lineHeight: 1.22,
       fontFamily: '"SFMono-Regular", Consolas, Menlo, monospace',
       // The pinned search addon uses xterm's decoration API to highlight matches.
-      allowProposedApi: true, allowTransparency: false,
+      disableStdin: isMobile, allowProposedApi: true, allowTransparency: false,
       theme: {
-        background: '#151d1a', foreground: '#e5ece5', cursor: '#c6f474', cursorAccent: '#17221e',
-        selectionBackground: '#435843', black: '#26322c', brightBlack: '#8a9b8f',
+        ...terminalColors(), foreground: '#e3ebf2',
+        black: '#26322c', brightBlack: '#8a9b8f',
         red: '#f49c8d', green: '#a7d791', yellow: '#e8d18c', blue: '#a2bee5',
         magenta: '#d6a8d7', cyan: '#88d5c9', white: '#e5ece5',
         brightRed: '#ffb4a1', brightGreen: '#c6f474', brightYellow: '#ffe3a3',
@@ -216,10 +230,11 @@ export class Terminals {
       tabButton.setAttribute('aria-pressed', 'false');
     }
     terminal.open(pane);
+    terminal.textarea?.setAttribute('aria-label', '终端输入');
     pane.addEventListener('paste', event => this.paste(session, event), true);
     if (activate && this.visible) {
       fit.fit();
-      terminal.focus();
+      if (!isMobile) terminal.focus();
     }
     terminal.onData(data => this.input(session, data, false));
     // Legacy mouse reporting emits an 8-bit packet rather than UTF-8 text.
@@ -228,9 +243,9 @@ export class Terminals {
     events.onmessage = event => this.receive(session, event);
     const { cols, rows } = terminal;
     session.lastSize = `${cols}x${rows}`;
-    session.started = invoke<void>('open_session', { hostId: host.id, sessionId: id, events, cols, rows })
+    session.started = invoke<void>('open_session', { hostId: host.id, target: host, sessionId: id, events, cols, rows })
       .then(() => {
-        if (session.closed || session.phase === 'ended') return;
+        if (isMobile || session.closed || session.phase === 'ended') return;
         session.phase = 'open';
         this.updateTab(session);
         this.refresh();
@@ -238,7 +253,7 @@ export class Terminals {
       }).catch(e => this.end(session, errorText(e)));
   }
   private isPasteTarget(s: Session) {
-    return this.visible && this.selected === s && !s.closed && !s.closing && s.phase !== 'ended';
+    return this.visible && this.selected === s && !s.closed && !s.closing && s.phase === 'open';
   }
   private paste(s: Session, event: ClipboardEvent) {
     // Capture before xterm translates clipboard text into terminal keystrokes.
@@ -267,7 +282,7 @@ export class Terminals {
     this.pasteDialog.showModal();
   }
   private input(s: Session, data: string, binary: boolean) {
-    if (s.closed || s.closing || s.phase === 'ended' || !data) return;
+    if (s.closed || s.closing || s.phase === 'ended' || (isMobile && s.phase !== 'open') || !data) return;
     if (s.pendingInput + data.length > maxPendingInput) {
       this.notify('待发送的输入过长，请分段粘贴。');
       return;
@@ -281,8 +296,37 @@ export class Terminals {
       }
     }).catch(e => this.fail(s, e)).finally(() => { s.pendingInput -= data.length; });
   }
+  private showPrompt() {
+    const s = this.visible ? this.selected : undefined;
+    const prompt = s?.prompt;
+    if (!s || s.closing || !prompt || prompt.kind === 'ready') {
+      this.login.close();
+      return;
+    }
+    if (document.querySelector('dialog[open]:not(#login-dialog)')) return;
+    this.login.show(s.host, prompt, prompt.kind === 'password' && !!s.passwordAsked, answer => {
+      if (s.closed || s.closing || s.prompt !== prompt) return;
+      s.prompt = undefined;
+      if (prompt.kind === 'password') s.passwordAsked = true;
+      this.updateTab(s);
+      this.refresh();
+      void invoke('reply_prompt', { sessionId: s.id, promptId: prompt.id, answer }).catch(e => this.fail(s, e));
+    });
+  }
   private receive(s: Session, event: SessionEvent) {
-    if (s.closed) return;
+    if (s.closed || s.phase === 'ended') return;
+    if (event.type === 'prompt') {
+      if (s.closing || !isMobile || s.phase !== 'starting') return;
+      if (event.prompt.kind === 'ready') {
+        s.prompt = undefined;
+        s.phase = 'open';
+        s.terminal.options.disableStdin = false;
+      } else s.prompt = event.prompt;
+      this.updateTab(s);
+      this.refresh();
+      this.scheduleFit();
+      return;
+    }
     if (event.type === 'exit') {
       this.end(s, event.message);
       return;
@@ -299,6 +343,8 @@ export class Terminals {
   private end(s: Session, message: string) {
     if (s.closed || s.phase === 'ended') return;
     s.phase = 'ended';
+    s.prompt = undefined;
+    s.terminal.blur();
     if (this.pendingPaste?.session === s) this.pasteDialog.close();
     s.message = message || 'SSH 会话已结束。';
     s.terminal.options.disableStdin = true;
@@ -361,10 +407,10 @@ export class Terminals {
     this.refresh();
     if (this.visible) s.tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.scheduleFit();
-    if (this.visible && s.terminal.element) s.terminal.focus();
+    if (this.visible && s.terminal.element && s.phase === 'open') s.terminal.focus();
   }
   private updateTab(s: Session) {
-    const status = phaseLabel[s.phase];
+    const status = s.prompt ? '待验证' : phaseLabel[s.phase];
     s.tabButton.title = `${endpoint(s.host)} · ${status}`;
     s.tabButton.setAttribute('aria-label', `${s.host.name}，${status}`);
     s.tabStatus.textContent = s.phase === 'open' ? '' : status;
@@ -378,12 +424,13 @@ export class Terminals {
     el('terminal-page').classList.toggle('has-session', !!this.selected);
     el('no-sessions').hidden = !!this.selected;
     const s = this.selected;
-    el('terminal-keys').hidden = !isMobile || !s || s.phase === 'ended';
-    el('terminal-keyboard').hidden = !isIOS || !s || s.phase === 'ended';
+    this.showPrompt();
+    el('terminal-keys').hidden = !isMobile || s?.phase !== 'open';
+    el('terminal-keyboard').hidden = !isIOS || s?.phase !== 'open';
     this.search.setTerminal(this.visible ? s?.terminal : undefined);
     if (!s) return;
     el('terminal-endpoint').textContent = el('terminal-endpoint').title = endpoint(s.host);
-    el('terminal-status').textContent = phaseLabel[s.phase];
+    el('terminal-status').textContent = s.prompt ? '待验证' : phaseLabel[s.phase];
     el('terminal-status').dataset.phase = s.phase;
     el('session-end').hidden = s.phase !== 'ended';
     el('session-end-text').textContent = s.message;

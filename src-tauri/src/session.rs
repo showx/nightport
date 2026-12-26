@@ -433,6 +433,7 @@ mod tests {
     #[test]
     fn ssh_uses_isolated_trust_and_separate_arguments() {
         let host = Host {
+            badge: Default::default(),
             id: Uuid::new_v4().to_string(),
             name: "staging".into(),
             address: "::1".into(),

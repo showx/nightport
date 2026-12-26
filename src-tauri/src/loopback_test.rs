@@ -1,5 +1,7 @@
 use crate::hosts::Host;
 use crate::session::Sessions;
+#[cfg(any(mobile, feature = "mobile-ssh-test"))]
+use crate::session::{LoginPrompt, PromptKind};
 use std::fs;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -21,13 +23,13 @@ impl Drop for Fixture {
 }
 
 fn start_fixture(dir: &Path, password: &str) -> (Fixture, u16, String) {
-    let python = std::env::var_os("SHELLX_TEST_PYTHON")
+    let python = std::env::var_os("NIGHTPORT_TEST_PYTHON")
         .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/ssh_fixture.py");
     let mut child = Fixture(
         Command::new(python)
             .arg(script)
-            .env("SHELLX_FIXTURE_PASSWORD", password)
+            .env("NIGHTPORT_FIXTURE_PASSWORD", password)
             .current_dir(dir)
             .stdin(Stdio::null())
             .spawn()
@@ -57,6 +59,8 @@ struct Terminal<'a> {
     sessions: &'a Sessions,
     id: String,
     rx: Receiver<Event>,
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    prompts: Receiver<LoginPrompt>,
     output: Vec<u8>,
 }
 
@@ -65,6 +69,8 @@ impl<'a> Terminal<'a> {
         let id = Uuid::new_v4().to_string();
         let (output_tx, rx) = mpsc::channel();
         let exit_tx = output_tx.clone();
+        #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+        let (prompt_tx, prompts) = mpsc::channel();
         sessions
             .start(
                 &id,
@@ -73,6 +79,8 @@ impl<'a> Terminal<'a> {
                 180,
                 36,
                 move |bytes| output_tx.send(Event::Output(bytes)).is_ok(),
+                #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+                move |prompt| prompt_tx.send(prompt).is_ok(),
                 move |status| {
                     let _ = exit_tx.send(Event::Exit(status));
                 },
@@ -82,6 +90,8 @@ impl<'a> Terminal<'a> {
             sessions,
             id,
             rx,
+            #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+            prompts,
             output: Vec::new(),
         }
     }
@@ -132,11 +142,58 @@ impl<'a> Terminal<'a> {
         self.collect(Some(marker));
     }
 
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    fn answer(&self, expected: impl FnOnce(&PromptKind) -> bool, answer: Option<&str>) {
+        let event = self.prompts.recv_timeout(TIMEOUT).unwrap();
+        assert!(expected(&event.kind));
+        assert!(self.sessions.write(&self.id, b"ignored").is_err());
+        self.sessions
+            .reply_prompt(&self.id, event.id, answer.map(str::to_owned))
+            .unwrap();
+        assert!(
+            self.sessions
+                .reply_prompt(&self.id, event.id, Some("stale".into()))
+                .is_err()
+        );
+    }
+
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    fn ready(&mut self) {
+        let event = self.prompts.recv_timeout(TIMEOUT).unwrap();
+        assert!(matches!(event.kind, PromptKind::Ready));
+        self.until("FIXTURE READY");
+    }
+
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    fn login(&mut self, password: &str) {
+        self.answer(
+            |kind| matches!(kind, PromptKind::Password { .. }),
+            Some(password),
+        );
+        self.ready();
+        assert!(!String::from_utf8_lossy(&self.output).contains(password));
+    }
+
+    #[cfg(not(any(mobile, feature = "mobile-ssh-test")))]
     fn login(&mut self, password: &str) {
         self.until("assword:");
         self.send(format!("{password}\r").as_bytes());
         self.until("FIXTURE READY");
         assert!(!String::from_utf8_lossy(&self.output).contains(password));
+    }
+}
+
+fn fixture_host(port: u16) -> Host {
+    Host {
+        badge: Default::default(),
+        id: Uuid::new_v4().to_string(),
+        name: "loopback".into(),
+        address: "127.0.0.1".into(),
+        username: "nightport-test".into(),
+        port,
+        identity_file: None,
+        group: None,
+        favorite: false,
     }
 }
 
@@ -147,22 +204,22 @@ fn openssh_roundtrip() {
     let data_dir = tempdir().unwrap();
     let password = Uuid::new_v4().to_string();
     let (_fixture, port, fingerprint) = start_fixture(fixture_dir.path(), &password);
-    let host = Host {
-        id: Uuid::new_v4().to_string(),
-        name: "loopback".into(),
-        address: "127.0.0.1".into(),
-        username: "shellx-test".into(),
-        port,
-        identity_file: None,
-        group: None,
-        favorite: false,
-    };
+    let host = fixture_host(port);
     let sessions = Sessions::default();
     let mut first = Terminal::connect(&sessions, &host, data_dir.path());
-    first.until("yes/no");
-    assert!(String::from_utf8_lossy(&first.output).contains(&fingerprint));
-    first.send(b"yes\r");
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    first.answer(
+        |kind| matches!(kind, PromptKind::HostKey {fingerprint: key, ..} if key == &fingerprint),
+        Some("yes"),
+    );
+    #[cfg(not(any(mobile, feature = "mobile-ssh-test")))]
+    {
+        first.until("yes/no");
+        assert!(String::from_utf8_lossy(&first.output).contains(&fingerprint));
+        first.send(b"yes\r");
+    }
     first.login(&password);
+    assert!(String::from_utf8_lossy(&first.output).contains(&fingerprint));
     sessions.resize(&first.id, 96, 32).unwrap();
     first.until("SIZE 96x32");
     first.send(b"burst\r");
@@ -173,7 +230,19 @@ fn openssh_roundtrip() {
     assert!(!known_hosts.is_empty());
 
     let mut reconnect = Terminal::connect(&sessions, &host, data_dir.path());
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    reconnect.answer(
+        |kind| matches!(kind, PromptKind::Password { .. }),
+        Some("wrong-password"),
+    );
     reconnect.login(&password);
+    #[cfg(any(mobile, feature = "mobile-ssh-test"))]
+    {
+        let output = String::from_utf8_lossy(&reconnect.output);
+        assert!(output.contains("密码验证未通过"));
+        assert!(!output.contains("wrong-password"));
+        assert!(!output.contains(&fingerprint));
+    }
     assert!(!String::from_utf8_lossy(&reconnect.output).contains("yes/no"));
     reconnect.send(b"rotate\r");
     assert_eq!(reconnect.collect(None), Some(0));
@@ -187,6 +256,54 @@ fn openssh_roundtrip() {
     assert_eq!(
         fs::read(data_dir.path().join("known_hosts")).unwrap(),
         known_hosts
+    );
+}
+
+#[test]
+#[cfg(feature = "mobile-ssh-test")]
+#[ignore = "requires Python with asyncssh"]
+fn mobile_interactive_and_disconnect_during_prompt() {
+    let dir = tempdir().unwrap();
+    let password = Uuid::new_v4().to_string();
+    let (fixture, port, fingerprint) = start_fixture(dir.path(), &password);
+    let sessions = Sessions::default();
+    let mut host = fixture_host(port);
+    host.username = "nightport-interactive".into();
+    let mut login = Terminal::connect(&sessions, &host, dir.path());
+    login.answer(
+        |kind| matches!(kind, PromptKind::HostKey {fingerprint: key, ..} if key == &fingerprint),
+        Some("yes"),
+    );
+    for (label, visible, value) in [
+        ("Account", true, "test-account"),
+        ("Code", false, password.as_str()),
+    ] {
+        login.answer(
+            |kind| {
+                matches!(kind, PromptKind::Interactive { prompt, echo, context }
+                if prompt == label && *echo == visible &&
+                    context == "Verification\nConfirm your account\nThen enter the code")
+            },
+            Some(value),
+        );
+    }
+    login.ready();
+    let output = String::from_utf8_lossy(&login.output);
+    assert!(output.contains("Verification\r\nConfirm your account\r\nThen enter the code"));
+    assert!(!output.contains(&password));
+    login.send(b"quit\r");
+    assert_eq!(login.collect(None), Some(0));
+
+    let mut expired = Terminal::connect(&sessions, &fixture_host(port), dir.path());
+    let pending = expired.prompts.recv_timeout(TIMEOUT).unwrap();
+    assert!(matches!(pending.kind, PromptKind::Password { .. }));
+    drop(fixture);
+    assert_eq!(expired.collect(None), Some(255));
+    assert!(String::from_utf8_lossy(&expired.output).contains("服务器已断开"));
+    assert!(
+        sessions
+            .reply_prompt(&expired.id, pending.id, Some(password))
+            .is_err()
     );
 }
 
@@ -222,9 +339,10 @@ fn mobile_key_login(key_type: &str) {
         .save_mobile(
             None,
             HostInput {
+                badge: Default::default(),
                 name: "loopback".into(),
                 address: "127.0.0.1".into(),
-                username: "shellx-test".into(),
+                username: "nightport-test".into(),
                 port,
                 identity_file: None,
                 group: None,
@@ -234,18 +352,21 @@ fn mobile_key_login(key_type: &str) {
         .unwrap();
     let sessions = Sessions::default();
     let mut cancelled = Terminal::connect(&sessions, &host, data.path());
-    cancelled.until("yes/no");
-    sessions.close(&cancelled.id).unwrap();
-    assert_eq!(cancelled.collect(None), None);
+    cancelled.answer(|kind| matches!(kind, PromptKind::HostKey { .. }), None);
+    assert_eq!(cancelled.collect(None), Some(255));
     assert!(!data.path().join("known_hosts").exists());
     assert!(!dir.path().join("auth.count").exists());
 
     let mut keyed = Terminal::connect(&sessions, &host, data.path());
-    keyed.until("yes/no");
-    keyed.send(b"yes\r");
-    keyed.until("私钥口令");
-    keyed.send(format!("{passphrase}\r").as_bytes());
-    keyed.until("FIXTURE READY");
+    keyed.answer(
+        |kind| matches!(kind, PromptKind::HostKey { .. }),
+        Some("yes"),
+    );
+    keyed.answer(
+        |kind| matches!(kind, PromptKind::Passphrase),
+        Some(&passphrase),
+    );
+    keyed.ready();
     assert!(!String::from_utf8_lossy(&keyed.output).contains(&passphrase));
     keyed.send(b"quit\r");
     assert_eq!(keyed.collect(None), Some(0));

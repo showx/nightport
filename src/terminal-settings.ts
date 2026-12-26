@@ -9,7 +9,7 @@ export interface TerminalPreferences {
   cursorBlink: boolean;
 }
 
-const storageKey = 'shellx.terminal.preferences.v1';
+const storageKey = 'nightport.terminal.preferences.v1';
 export const defaultTerminalSettings: TerminalPreferences = {
   fontSize: 14, scrollback: 3000, cursorStyle: 'block', cursorBlink: true,
 };
@@ -57,16 +57,30 @@ export function installTerminalSettings(
   for (const lines of scrollbackSizes) scrollback.add(new Option(`${lines.toLocaleString('zh-CN')} 行`, String(lines)));
   for (const [style, label] of Object.entries(cursorStyles)) cursor.add(new Option(label, style));
 
+  const sample = dialog.querySelector<HTMLElement>('.terminal-sample')!;
+  const preferences = el<HTMLButtonElement>('settings-preferences');
+  function preview() {
+    sample.style.fontSize = font.value + 'px';
+    sample.dataset.cursor = cursor.value;
+    sample.classList.toggle('blink', blink.checked);
+  }
+  function update(settings: TerminalPreferences) {
+    apply(settings);
+    el('preferences-summary').textContent = settings.fontSize + ' px';
+  }
+  for (const control of [font, cursor, blink]) control.onchange = preview;
+
   function fill(settings: TerminalPreferences) {
     font.value = String(settings.fontSize);
     scrollback.value = String(settings.scrollback);
     cursor.value = settings.cursorStyle;
     blink.checked = settings.cursorBlink;
+    preview();
   }
-  open.disabled = true;
-  const ready = loadSettings().then(apply).catch(e => {
+  open.disabled = preferences.disabled = true;
+  const ready = loadSettings().then(update).catch(e => {
     notify(`已使用默认终端设置。${errorText(e)}`);
-  }).finally(() => { open.disabled = false; });
+  }).finally(() => { open.disabled = preferences.disabled = false; });
   open.onclick = () => {
     fill(current());
     error.hidden = true;
@@ -91,7 +105,7 @@ export function installTerminalSettings(
       error.hidden = false;
       return;
     } finally { controls.disabled = false; }
-    apply(settings);
+    update(settings);
     dialog.close();
     notify('终端设置已保存');
   };

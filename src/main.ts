@@ -1,13 +1,37 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { hostArt } from './host-art';
+import { parseSshCommand } from './ssh-command';
+import { installAppearance } from './appearance';
 import { Terminals } from './sessions';
 import privacyPolicy from '../docs/ios/privacy.txt?raw';
-import { addressWithPort, button, el, endpoint, errorText, iconButton, installIcons, isAndroid, isIOS, isMobile, usesCommandKey, type Host, type HostInput } from './ui';
+import {
+  addressWithPort, badges, button, el, endpoint, errorText, icon, iconButton, installIcons,
+  isAndroid, isIOS, isMobile, usesCommandKey, type Badge, type Host, type HostInput,
+} from './ui';
+import { version } from '../package.json';
 import './style.css';
 import './workspace.css';
-import './mobile.css';
 import './library.css';
+import './mobile.css';
 
 installIcons();
+el('version').textContent = version;
+const actions = el<HTMLDialogElement>('host-actions');
+const choices = el('host-badges');
+let selectedBadge: Badge = 'servers';
+function chooseBadge(value: Badge) {
+  selectedBadge = value;
+  for (const control of choices.children) control.setAttribute('aria-pressed', String(control.id === 'badge-' + value));
+}
+for (const value of Object.keys(badges) as Badge[]) {
+  const control = button('', 'icon-btn', () => chooseBadge(value));
+  control.setAttribute('aria-label', badges[value]);
+  control.title = badges[value];
+  control.append(hostArt(value));
+  control.id = 'badge-' + value;
+  control.dataset.badge = value;
+  choices.append(control);
+}
 const native = isTauri();
 if (!native) {
   el('device-platform').textContent = '浏览器预览';
@@ -35,7 +59,7 @@ let retainedKey: string | null = null;
 let deleting: Host | undefined;
 let busy = false;
 let libraryReady = false;
-let page: 'hosts' | 'terminal' = 'hosts';
+let page: 'hosts' | 'terminal' | 'settings' = 'hosts';
 let toastTimer: ReturnType<typeof setTimeout>;
 
 if (isMobile) {
@@ -43,15 +67,18 @@ if (isMobile) {
   el('identity-path').hidden = true;
   el('mobile-key').hidden = false;
   el('key-help').hidden = true;
-  el('auth-guide').textContent = '可从设备导入登录私钥，也可在终端提示时输入密码。';
-  el('auth-help').textContent = '私钥会保存在此应用中。留空可在终端输入密码。';
+  el('auth-guide').textContent = '使用密码或私钥登录 SSH 服务器。';
+  el('auth-help').textContent = '留空可用密码登录。导入的私钥副本保存在本机。';
+  el('trust-guide').textContent = '请先向管理员核实密钥变更。确认安全后，点主机右侧的更多按钮，在「编辑主机」中移除旧指纹，再重新连接并核对新指纹。';
   // Some WebViews shrink only the visual viewport when the IME is open.
   const viewport = window.visualViewport;
   const fitViewport = () => {
     if (viewport && viewport.scale === 1) {
       document.documentElement.style.setProperty('--app-height', `${viewport.height}px`);
       document.documentElement.style.setProperty('--app-top', `${viewport.offsetTop}px`);
-      document.documentElement.classList.toggle('compact-height', viewport.height <= 480);
+      const keyboard = viewport.height < window.innerHeight - 100;
+      document.documentElement.classList.toggle('keyboard-visible', keyboard);
+      document.documentElement.classList.toggle('compact-height', viewport.height <= 480 || (keyboard && viewport.height < 650));
     }
   };
   viewport?.addEventListener('resize', fitViewport);
@@ -75,7 +102,7 @@ if (isIOS) {
 }
 
 function showKeyChoice() {
-  el('key-name').textContent = keyFile.files?.[0]?.name || (retainedKey ? '已导入私钥' : '未选择');
+  el('key-name').textContent = keyFile.files?.[0]?.name || (retainedKey ? '已导入私钥' : '可选');
   el('clear-key').hidden = !keyFile.files?.length && !retainedKey;
 }
 el('pick-key').onclick = () => keyFile.click();
@@ -95,6 +122,7 @@ async function encodeKey(file: File): Promise<string> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
+  bytes.fill(0);
   return btoa(binary);
 }
 function notify(message: string) {
@@ -104,22 +132,28 @@ function notify(message: string) {
   toastTimer = setTimeout(() => { el('toast').hidden = true; }, 5250);
 }
 const terminals = new Terminals(() => navigate('terminal'), notify, id => hosts.find(h => h.id === id));
+installAppearance(() => terminals.refreshColors(), notify);
 function navigate(next: typeof page) {
   page = next;
-  for (const id of ['hosts', 'terminal']) {
+  for (const id of ['hosts', 'terminal', 'settings']) {
     const active = id === next;
     el(`${id}-page`).hidden = !active;
     el(`nav-${id}`).classList.toggle('active', active);
     if (active) el(`nav-${id}`).setAttribute('aria-current', 'page');
     else el(`nav-${id}`).removeAttribute('aria-current');
   }
-  el('crumb-page').textContent = next === 'hosts' ? '主机库' : '终端会话';
+  document.documentElement.dataset.page = next;
   terminals.setVisible(next === 'terminal');
 }
+el('nav-settings').onclick = () => navigate('settings');
+el('settings-preferences').onclick = () => el('open-terminal-settings').click();
+el('settings-shortcuts').onclick = () => shortcuts.showModal();
+el('welcome-help').onclick = el('open-guide').onclick = () => el<HTMLDialogElement>('guide-dialog').showModal();
 el('nav-hosts').onclick = () => navigate('hosts');
 el('nav-terminal').onclick = () => navigate('terminal');
 el('choose-host').onclick = el('go-hosts').onclick = () => {
   navigate('hosts');
+  if (libraryReady && !hosts.length) { editHost(); return; }
   if (isMobile) return;
   if (hosts.length) search.focus();
   else el('welcome-add').focus();
@@ -169,13 +203,15 @@ function renderHosts() {
     .sort((a, b) => collator.compare(a[order], b[order]) || collator.compare(a.name, b.name));
   el('host-count').textContent = String(hosts.length);
   el('host-count').hidden = !libraryReady;
-  const filtered = keyword || onlyFavorites || groupFilter.value !== 'all';
-  let summary = '在这台设备上管理你的 SSH 连接。';
-  if (libraryReady && hosts.length) summary = filtered
-    ? `显示 ${matches.length} 台，共 ${hosts.length} 台主机。` : `本机已保存 ${hosts.length} 台主机。`;
-  el('library-summary').textContent = summary;
+  el('total-hosts').textContent = String(hosts.length);
+  el('all-filter').setAttribute('aria-pressed', String(!onlyFavorites && groupFilter.value === 'all' && !keyword));
+  groupFilter.parentElement!.classList.toggle('applied', groupFilter.value !== 'all');
+  el('hosts-page').classList.toggle('welcome', libraryReady && !hosts.length);
   favoriteFilter.setAttribute('aria-pressed', String(onlyFavorites));
-  el('new-host').hidden = !libraryReady || !hosts.length;
+  el('library-import').hidden = el('new-host').hidden = !libraryReady || !hosts.length;
+  const first = libraryReady && !hosts.length;
+  el('go-hosts').querySelector('span')!.textContent = first ? '添加主机' : '选择主机';
+  el('terminal-hint').textContent = first ? '添加主机后，就可以打开 SSH 终端。' : '选择主机，打开 SSH 终端。';
   el('first-host').hidden = !libraryReady || !!hosts.length;
   el('saved-library').hidden = !libraryReady || !hosts.length;
   el('no-results').hidden = !libraryReady || !hosts.length || !!matches.length;
@@ -184,37 +220,49 @@ function renderHosts() {
   for (const h of matches) {
     const row = document.createElement('article');
     row.className = 'host-row';
-    const star = iconButton(`收藏 ${h.name}`, 'star', () => void setFavorite(h, star));
-    star.id = `favorite-${h.id}`;
-    star.classList.add('host-star');
-    star.title = h.favorite ? '取消收藏' : '添加到收藏';
-    star.setAttribute('aria-pressed', String(h.favorite));
-    const info = document.createElement('div');
-    info.className = 'host-info';
-    const title = document.createElement('h2');
-    title.textContent = h.name;
-    title.title = h.name;
-    const target = document.createElement('p');
-    target.className = 'host-address';
-    target.textContent = target.title = endpoint(h);
-    const labels = document.createElement('div');
+    const connect = button('', 'connect', () => terminals.connect(h));
+    connect.setAttribute('aria-label', '连接 ' + h.name);
+    connect.title = endpoint(h);
+    const badge = document.createElement('span');
+    badge.className = 'host-emblem';
+    badge.dataset.badge = h.badge ?? 'servers';
+    badge.append(hostArt(h.badge ?? 'servers'));
+    const labels = document.createElement('span');
     labels.className = 'host-labels';
-    labels.append(title);
-    if (h.group) {
-      const group = document.createElement('p');
-      group.className = 'host-group-name';
-      group.textContent = group.title = h.group;
-      labels.append(group);
+    const heading = document.createElement('span');
+    heading.className = 'host-title';
+    const title = document.createElement('span');
+    title.className = 'host-name';
+    title.textContent = h.name;
+    heading.append(title);
+    if (h.favorite) {
+      heading.append(icon('star'));
+      connect.setAttribute('aria-description', '已收藏');
     }
-    info.append(star, labels);
-    const actions = document.createElement('div');
-    actions.className = 'row-actions';
-    actions.append(
-      button('连接', 'btn connect', () => terminals.connect(h), 'terminal'),
-      iconButton(`编辑 ${h.name}`, 'edit', () => editHost(h)),
-      iconButton(`删除 ${h.name}`, 'trash', () => confirmDelete(h)),
-    );
-    row.append(info, target, actions);
+    const target = document.createElement('span');
+    target.className = 'host-address';
+    target.textContent = endpoint(h);
+    labels.append(heading, target);
+    if (h.group) {
+      const group = document.createElement('span');
+      group.className = 'host-group-name';
+      group.textContent = h.group;
+      heading.append(group);
+    }
+    connect.append(badge, labels);
+    const more = iconButton('更多操作 ' + h.name, 'more', () => {
+      if (busy) return;
+      el('actions-name').textContent = h.name;
+      el('toggle-favorite').querySelector('span')!.textContent = h.favorite ? '取消收藏' : '添加到收藏';
+      el('toggle-favorite').onclick = () => { actions.close(); void setFavorite(h, more); };
+      el('edit-host').onclick = () => { actions.close(); editHost(h); };
+      el('delete-host').onclick = () => { actions.close(); confirmDelete(h); };
+      actions.showModal();
+    });
+    more.id = 'more-' + h.id;
+    more.classList.add('host-more');
+    more.setAttribute('aria-haspopup', 'dialog');
+    row.append(connect, more);
     list.append(row);
   }
 }
@@ -241,23 +289,24 @@ search.addEventListener('input', renderHosts);
 groupFilter.addEventListener('change', renderHosts);
 favoriteFilter.onclick = () => { onlyFavorites = !onlyFavorites; renderHosts(); };
 el('sort').addEventListener('change', renderHosts);
-el('clear-search').onclick = () => {
+el('all-filter').onclick = el('clear-search').onclick = event => {
   search.value = '';
   onlyFavorites = false;
   groupFilter.value = 'all';
   renderHosts();
-  search.focus();
+  if (event.currentTarget === el('clear-search')) search.focus();
 };
 el('retry-list').onclick = () => void loadHosts();
-function editHost(h?: Host) {
+function editHost(h?: Host, imported?: ReturnType<typeof parseSshCommand>) {
   if (!libraryReady || busy) return;
   editing = h;
   form.reset();
-  INPUT('name').value = h?.name ?? '';
+  chooseBadge(h?.badge ?? 'servers');
+  INPUT('name').value = h?.name ?? imported?.address.slice(0, 128) ?? '';
   INPUT('host-group').value = h ? h.group ?? '' : (groupFilter.value.startsWith('group:') ? groupFilter.value.slice(6) : '');
-  INPUT('address').value = h?.address ?? '';
-  INPUT('port').value = String(h?.port ?? 22);
-  INPUT('username').value = h?.username ?? '';
+  INPUT('address').value = h?.address ?? imported?.address ?? '';
+  INPUT('port').value = String(h?.port ?? imported?.port ?? 22);
+  INPUT('username').value = h?.username ?? imported?.username ?? '';
   if (isMobile) {
     retainedKey = h?.identityFile ?? null;
     showKeyChoice();
@@ -267,15 +316,39 @@ function editHost(h?: Host) {
   el('dialog-heading').textContent = h ? '编辑主机' : '添加主机';
   el('form-error').hidden = true;
   hostDialog.showModal();
-  INPUT('name').focus();
+  hostDialog.scrollTop = 0;
+  if (!isMobile) INPUT('name').focus();
 }
 el('new-host').onclick = el('welcome-add').onclick = () => editHost();
+const importDialog = el<HTMLDialogElement>('import-dialog');
+const command = el<HTMLTextAreaElement>('ssh-command');
+const importError = el('import-error');
+el('welcome-import').onclick = el('library-import').onclick = () => {
+  if (!libraryReady || busy) return;
+  importError.hidden = true;
+  importDialog.showModal();
+};
+importDialog.onclose = () => { command.value = ''; };
+command.oninput = () => { importError.hidden = true; };
+el<HTMLFormElement>('import-form').onsubmit = event => {
+  event.preventDefault();
+  if (!libraryReady || busy) return;
+  let fields;
+  try { fields = parseSshCommand(command.value); }
+  catch (error) {
+    importError.textContent = errorText(error);
+    importError.hidden = false;
+    return;
+  }
+  importDialog.close();
+  editHost(undefined, fields);
+};
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (busy || !native) return;
   const file = isMobile ? keyFile.files?.[0] : undefined;
   const input: HostInput = {
-    name: INPUT('name').value.trim(), address: INPUT('address').value.trim(),
+    badge: selectedBadge, name: INPUT('name').value.trim(), address: INPUT('address').value.trim(),
     username: INPUT('username').value.trim(), port: Number(INPUT('port').value),
     group: INPUT('host-group').value.trim() || null,
     identityFile: isMobile ? (file ? null : retainedKey) : INPUT('identity').value.trim() || null,

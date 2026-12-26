@@ -16,6 +16,8 @@ const MISSING_HOST: &str = "这台主机已被删除，请刷新列表。";
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Host {
+    #[serde(default)]
+    pub badge: Badge,
     pub id: String,
     pub name: String,
     pub address: String,
@@ -30,12 +32,26 @@ pub struct Host {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HostInput {
+    #[serde(default)]
+    pub badge: Badge,
     pub name: String,
     pub address: String,
     pub username: String,
     pub port: u16,
     pub identity_file: Option<String>,
     pub group: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Badge {
+    #[default]
+    Servers,
+    Terminal,
+    Cloud,
+    Database,
+    Layers,
+    Globe,
 }
 
 fn clean_address(value: &str) -> Result<&str, String> {
@@ -226,6 +242,7 @@ impl HostStore {
         mut hosts: Vec<Host>,
     ) -> Result<Host, String> {
         let mut host = Host {
+            badge: input.badge,
             id: id
                 .map(str::to_owned)
                 .unwrap_or_else(|| Uuid::new_v4().to_string()),
@@ -246,6 +263,7 @@ impl HostStore {
         } else {
             if let Some(existing) = hosts.iter().find(|h| {
                 h.name == host.name
+                    && h.badge == host.badge
                     && h.address == host.address
                     && h.port == host.port
                     && h.username == host.username
@@ -291,6 +309,7 @@ mod tests {
 
     pub(super) fn input(name: &str) -> HostInput {
         HostInput {
+            badge: Badge::default(),
             name: name.into(),
             username: "test".into(),
             address: "[::1]".into(),
@@ -329,14 +348,17 @@ mod tests {
         let store = HostStore::open(dir.path()).unwrap();
         let host = store.profile(&id).unwrap();
         assert_eq!(host.group, None);
+        assert_eq!(host.badge, Badge::Servers);
         assert!(!host.favorite);
         store.set_favorite(&id, true).unwrap();
         store.set_favorite(&id, true).unwrap();
         let mut updated = input("已归类");
         updated.group = Some("  生产环境  ".into());
+        updated.badge = Badge::Cloud;
         let saved = store.upsert(Some(&id), updated.clone()).unwrap();
         assert_eq!(saved.group.as_deref(), Some("生产环境"));
         assert!(saved.favorite);
+        assert_eq!(saved.badge, Badge::Cloud);
         assert_eq!(store.upsert(None, updated).unwrap(), saved);
         assert_eq!(
             HostStore::open(dir.path()).unwrap().get(&id).unwrap(),

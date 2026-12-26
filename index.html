@@ -3,94 +3,103 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#17221e" />
-    <link rel="icon" href="/art/mark.svg" type="image/svg+xml" />
-    <title>ShellX</title>
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a1015" />
+    <link rel="icon" href="/art/nightport-icon.png" type="image/png" />
+    <title>NightPort</title>
   </head>
   <body>
     <aside class="dock" aria-label="工作区导航">
-      <div class="dock-brand"><img src="/art/mark.svg" alt="" /><span>ShellX</span></div>
+      <div class="brand"><img class="brand-icon" src="/art/nightport-icon.png" alt="" />NightPort</div>
       <nav aria-label="工作区">
-        <p class="nav-caption" aria-hidden="true">工作区</p>
         <button id="nav-hosts" class="dock-button active" aria-label="主机库"><i data-icon="servers"></i><span>主机库</span><span id="host-count" class="dock-count" hidden></span></button>
-        <button id="nav-terminal" class="dock-button" aria-label="终端会话"><i data-icon="terminal"></i><span>终端会话</span><span id="session-count" class="dock-count" hidden></span></button>
+        <button id="nav-terminal" class="dock-button" aria-label="终端会话"><i data-icon="terminal"></i><span>终端</span><span id="session-count" class="dock-count" hidden></span></button>
+        <button id="nav-settings" class="dock-button" aria-label="设置"><i data-icon="gear"></i><span>设置</span></button>
       </nav>
-      <div class="dock-footer">
-        <div class="device-icon"><i data-icon="desktop"></i></div>
-        <div class="device-info"><strong>本机工作区</strong><span id="device-platform">本地存储</span></div>
-      </div>
+      <button id="key-help" class="text-btn" aria-label="查看键盘快捷键"><i data-icon="keyboard"></i>快捷键</button>
     </aside>
     <main>
-      <header class="topbar">
-        <div class="crumb"><i data-icon="workspace"></i><span>工作区</span><i data-icon="chevron-right"></i><strong id="crumb-page">主机库</strong></div>
-        <button id="key-help" class="text-btn" aria-label="查看键盘快捷键"><i data-icon="keyboard"></i><span>快捷键</span></button>
-      </header>
       <section id="hosts-page" class="page library" aria-labelledby="library-title">
         <div class="library-content">
-          <div class="library-heading">
-            <div><h1 id="library-title">主机库</h1><p id="library-summary">在这台设备上管理你的 SSH 连接。</p><button id="open-privacy" class="text-btn" type="button" aria-haspopup="dialog" hidden>隐私政策</button></div>
-            <button id="new-host" class="btn primary" hidden><i data-icon="plus"></i>添加主机</button>
-          </div>
+          <header class="library-heading">
+            <h1 id="library-title">主机库</h1>
+            <button id="library-import" class="icon-btn" aria-label="从 SSH 命令导入" title="从 SSH 命令导入" hidden><i data-icon="prompt"></i></button>
+            <button id="new-host" class="btn primary" aria-label="添加主机" hidden><i data-icon="plus"></i><span>添加主机</span></button>
+          </header>
           <div id="library-error" class="error-box" role="alert" hidden><span></span><button id="retry-list" class="btn secondary">重试</button></div>
           <div id="loading" class="notice" role="status">正在读取主机库…</div>
           <div id="first-host" hidden>
-            <section class="hero" aria-labelledby="welcome-title">
-              <img class="console-art" src="/art/console.webp" alt="" />
-              <div class="hero-copy">
-                <div class="protocol"><i data-icon="prompt"></i><span>SSH</span></div>
-                <h2 id="welcome-title">连接第一台主机</h2>
-                <p>保存主机地址和用户名，即可打开远程终端。</p>
-                <button id="welcome-add" class="btn hero-action"><i data-icon="plus"></i>添加主机</button>
-              </div>
-            </section>
-            <section class="guide-section" aria-labelledby="guide-title">
-              <h2 id="guide-title">连接前准备</h2>
-              <div class="guide-grid">
-                <article class="guide">
-                  <div class="guide-icon"><i data-icon="key"></i></div>
-                  <h3>选择登录方式</h3>
-                  <p id="auth-guide">可指定本机私钥，或使用 <span class="tech">SSH agent</span>。使用密码时，直接在终端提示中输入。</p>
-                </article>
-                <article class="guide">
-                  <div class="guide-icon"><i data-icon="fingerprint"></i></div>
-                  <h3>核对主机指纹</h3>
-                  <p>首次连接时，通过可信渠道核对服务器的 <span class="tech">SHA256</span> 指纹，确认一致后再接受密钥。</p>
-                </article>
-              </div>
+            <header class="welcome-heading">
+              <h1 class="brand"><img class="brand-icon" src="/art/nightport-icon.png" alt="" />NightPort</h1>
+              <button id="cycle-theme" class="icon-btn" aria-label="切换配色"><i data-icon="palette"></i></button>
+              <button id="welcome-help" class="icon-btn" aria-label="连接指南" title="连接指南"><i data-icon="help"></i></button>
+            </header>
+            <div class="landscape" aria-hidden="true"><div class="scene"></div></div>
+            <section class="welcome-copy" aria-labelledby="welcome-title">
+              <h2 id="welcome-title">连接第一台主机</h2>
+              <p id="auth-guide">使用密码、私钥或 SSH agent 登录。</p>
+              <button id="welcome-add" class="btn primary"><i data-icon="plus"></i>添加主机</button>
+              <button id="welcome-import" class="btn secondary"><i data-icon="prompt"></i>从 SSH 命令导入</button>
             </section>
           </div>
           <div id="saved-library" hidden>
-            <div class="list-panel">
-              <div class="toolbar">
-                <label class="search"><i data-icon="search"></i><input id="host-search" type="search" aria-label="搜索主机" placeholder="搜索名称、地址、用户或分组" /><kbd id="search-hint"></kbd></label>
-                <button id="favorite-filter" class="btn secondary" type="button" aria-pressed="false"><i data-icon="star"></i>仅看收藏</button>
+            <div class="toolbar">
+              <label class="search"><i data-icon="search"></i><input id="host-search" type="search" aria-label="搜索主机" placeholder="搜索主机或地址" autocapitalize="off" autocorrect="off" spellcheck="false" /><kbd id="search-hint"></kbd></label>
+              <label class="sort order"><i data-icon="sort"></i><select id="sort" aria-label="主机排序"><option value="name">按名称排序</option><option value="address">按地址排序</option></select></label>
+              <div class="filters">
+                <button id="all-filter" type="button" aria-pressed="true">全部<span id="total-hosts"></span></button>
+                <button id="favorite-filter" type="button" aria-pressed="false"><i data-icon="star"></i>收藏</button>
                 <label class="sort group-filter"><i data-icon="folder"></i><select id="group-filter" aria-label="按分组筛选"><option value="all">全部分组</option><option value="">未分组</option></select><i data-icon="chevron-down"></i></label>
-                <label class="sort"><i data-icon="sort"></i><select id="sort" aria-label="主机排序"><option value="name">按名称排序</option><option value="address">按地址排序</option></select><i data-icon="chevron-down"></i></label>
               </div>
-              <div class="list-columns" aria-hidden="true"><span>主机名称</span><span>SSH 地址</span><span>操作</span></div>
-              <div id="host-list" class="host-list" aria-label="已保存的主机"></div>
-              <div id="no-results" class="empty-result" hidden><i data-icon="search"></i><h2>没有匹配的主机</h2><p>可以更改搜索词或调整筛选条件。</p><button id="clear-search" class="btn secondary">显示全部主机</button></div>
             </div>
+            <div id="host-list" class="host-list" aria-label="已保存的主机"></div>
+            <div id="no-results" class="empty-result" hidden><i data-icon="search"></i><h2>没有匹配的主机</h2><p>试试其他搜索词或筛选条件。</p><button id="clear-search" class="btn secondary">显示全部主机</button></div>
           </div>
+        </div>
+      </section>
+      <section id="settings-page" class="page" hidden aria-labelledby="settings-title">
+        <div class="settings-content">
+          <h1 id="settings-title">设置</h1>
+          <h2 class="section-label" id="themes-heading">外观</h2>
+          <div id="themes" role="group" aria-labelledby="themes-heading">
+            <button data-theme="fjord"><span></span>松湖</button>
+            <button data-theme="ember"><span></span>暮霞</button>
+            <button data-theme="iris"><span></span>星野</button>
+          </div>
+          <h2 class="section-label">偏好设置</h2>
+          <div class="settings-list">
+            <button id="settings-preferences"><i data-icon="settings"></i>终端设置<span id="preferences-summary"></span><i data-icon="chevron-right"></i></button>
+            <button id="settings-shortcuts"><i data-icon="keyboard"></i>键盘快捷键<i data-icon="chevron-right"></i></button>
+          </div>
+          <h2 class="section-label">帮助与隐私</h2>
+          <div class="settings-list">
+            <button id="open-guide"><i data-icon="help"></i>连接指南<i data-icon="chevron-right"></i></button>
+            <button id="open-privacy" aria-haspopup="dialog" hidden><i data-icon="shield"></i>隐私政策<i data-icon="chevron-right"></i></button>
+          </div>
+          <p class="settings-note">主机资料保存在本机。密码和私钥口令不会保存。</p>
+          <div class="settings-brand"><img class="brand-icon" src="/art/nightport-icon.png" alt="" />NightPort <span id="version"></span> · <span id="device-platform">本机</span></div>
         </div>
       </section>
       <section id="terminal-page" class="page terminal-page" hidden aria-labelledby="terminal-heading">
         <div class="terminal-heading">
-          <h1 id="terminal-heading">终端会话</h1>
+          <h1 id="terminal-heading">终端</h1>
           <div class="terminal-actions">
             <button id="open-terminal-settings" class="btn secondary" aria-label="终端设置" aria-haspopup="dialog"><i data-icon="settings"></i><span>终端设置</span></button>
-            <button id="choose-host" class="btn secondary" hidden><i data-icon="plus"></i>新建会话</button>
+            <button id="choose-host" class="btn primary" aria-label="新建会话" hidden><i data-icon="plus"></i><span>新建会话</span></button>
           </div>
         </div>
         <div id="no-sessions" class="terminal-empty">
           <div class="terminal-art" aria-hidden="true">
-            <div class="terminal-art-bar"><span></span></div>
-            <div class="terminal-art-body"><span></span></div>
+            <svg viewBox="0 0 120 84" fill="currentColor" shape-rendering="crispEdges">
+              <path opacity=".5" d="M9 19h2v3h3v2h-3v3H9v-3H6v-2h3zM102 12h2v2h-2zM15 54h2v2h-2zM111 41h2v2h-2zM91 3h2v2h-2z"/>
+              <path d="M37 12h46v3h4v4h3v41h-3v4h-4v3H37v-3h-4v-4h-3V19h3v-4h4zm0 5v4h-2v37h3v4h44v-4h3V21h-3v-4zM51 68h18v5h8v3H43v-3h8z" fill="#8397a4"/>
+              <path d="M42 29h5v4h4v4h4v5h-4v4h-4v4h-5v-5h4v-4h4v-3h-4v-4h-4zM100 48h2v5h5v2h-5v5h-2v-5h-5v-2h5z"/>
+              <path class="caret" d="M57 45h14v5H57z"/>
+            </svg>
           </div>
-          <h2>尚未打开终端</h2>
-          <p>从主机库选择一台主机，即可开始 SSH 会话。</p>
-          <button id="go-hosts" class="btn primary">打开主机库<i data-icon="arrow-right"></i></button>
+          <h2>暂无会话</h2>
+          <p id="terminal-hint">选择主机，打开 SSH 终端。</p>
+          <button id="go-hosts" class="btn primary"><span>选择主机</span><i data-icon="arrow-right"></i></button>
         </div>
         <div id="terminal-workspace" hidden>
           <div class="terminal-tabbar">
@@ -112,6 +121,59 @@
         </div>
       </section>
     </main>
+    <dialog id="guide-dialog" aria-labelledby="guide-heading">
+      <div class="dialog-heading"><div class="dialog-icon"><i data-icon="help"></i></div><h2 id="guide-heading">连接指南</h2><button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button></div>
+      <h3>如何连接？</h3>
+      <p>点「添加主机」或加号填写连接信息，也可以从 SSH 命令导入。保存后点主机名称连接。首次连接时请向管理员核对 SHA256 指纹，一致后再信任。</p>
+      <h3>连接超时怎么办？</h3>
+      <p>检查 SSH 服务和端口。连接内网主机时，请确认设备已接入对应网络，并允许 NightPort 访问本地网络。</p>
+      <h3>指纹变更怎么办？</h3>
+      <p id="trust-guide">暂停连接，先向服务器管理员核实密钥变更。请仅在确认安全后更新本机保存的指纹。</p>
+      <h3>如何重新连接？</h3>
+      <p>会话结束后点「重新连接」。重新连接将清空该标签中的历史输出。</p>
+    </dialog>
+    <dialog id="import-dialog" aria-labelledby="import-heading">
+      <form id="import-form">
+        <div class="dialog-heading">
+          <h2 id="import-heading">从 SSH 命令导入</h2>
+          <button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button>
+        </div>
+        <textarea id="ssh-command" dir="ltr" rows="3" aria-label="SSH 命令" aria-describedby="import-help" placeholder="ssh -p 22 user@example.com" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" autofocus required></textarea>
+        <p class="field-help" id="import-help">仅提取用户名、地址和端口，不会执行命令。请勿粘贴密码或私钥。</p>
+        <p class="inline-error" id="import-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn secondary" data-dismiss>取消</button>
+          <button type="submit" class="btn primary">核对主机信息<i data-icon="arrow-right"></i></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="host-actions" aria-labelledby="actions-name">
+      <div class="dialog-heading"><h2 id="actions-name" tabindex="-1" autofocus></h2><button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button></div>
+      <div class="settings-list">
+        <button id="toggle-favorite"><i data-icon="star"></i><span></span></button>
+        <button id="edit-host"><i data-icon="edit"></i>编辑主机</button>
+        <button id="delete-host"><i data-icon="trash"></i>删除主机</button>
+      </div>
+    </dialog>
+    <dialog id="login-dialog" aria-labelledby="login-heading" aria-describedby="login-host login-help">
+      <form id="login-form" autocomplete="off">
+        <div id="login-icon" class="dialog-icon"></div>
+        <h2 id="login-heading"></h2>
+        <p id="login-host" class="mono" dir="ltr"></p>
+        <div id="login-key"><span id="login-algorithm"></span><code id="login-fingerprint" dir="ltr"></code></div>
+        <div id="login-fields">
+          <p id="login-context" dir="auto"></p>
+          <label for="login-answer" id="login-label"></label>
+          <input id="login-answer" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="4096" />
+        </div>
+        <p id="login-help"></p>
+        <p id="login-error" class="inline-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn secondary" id="login-cancel" autofocus>取消</button>
+          <button type="submit" class="btn primary" id="login-confirm">登录</button>
+        </div>
+      </form>
+    </dialog>
     <dialog id="privacy-dialog" aria-labelledby="privacy-heading">
       <div class="dialog-heading"><h2 id="privacy-heading"></h2><button type="button" class="icon-btn" data-dismiss aria-label="关闭隐私政策" autofocus><i data-icon="x"></i></button></div>
       <div id="privacy-content"></div>
@@ -133,9 +195,10 @@
       <form id="terminal-settings-form">
         <fieldset id="terminal-settings-controls">
           <div class="dialog-heading">
-            <div class="dialog-icon"><i data-icon="settings"></i></div><h2 id="settings-heading">终端设置</h2>
+            <h2 id="settings-heading" tabindex="-1" autofocus>终端设置</h2>
             <button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button>
           </div>
+          <div class="terminal-sample" aria-hidden="true"><div><span>dev</span>@nightport <b>~/src</b></div><span>❯</span> <i></i></div>
           <div class="settings-fields">
             <label for="terminal-font-size">字号</label><select id="terminal-font-size"></select>
             <label for="terminal-cursor-style">光标形状</label><select id="terminal-cursor-style"></select>
@@ -154,26 +217,30 @@
     </dialog>
     <dialog id="host-dialog" aria-labelledby="dialog-heading">
       <form id="host-form">
-        <div class="dialog-heading"><div class="dialog-icon"><i data-icon="servers"></i></div><h2 id="dialog-heading">添加主机</h2><button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button></div>
-        <label>主机名称<input id="name" name="name" placeholder="例如：开发服务器" required maxlength="128" autocomplete="off" /></label>
-        <label>分组 <span class="optional">可选</span><input id="host-group" name="group" list="host-group-options" placeholder="选择或输入分组名称" maxlength="64" autocomplete="off" /></label>
-        <datalist id="host-group-options"></datalist>
-        <div class="form-row address-row"><label>主机地址<input id="address" name="address" placeholder="域名或 IP 地址" required spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label><label>端口<input id="port" name="port" type="number" inputmode="numeric" min="1" max="65535" step="1" value="22" required /></label></div>
-        <label>用户名<input id="username" name="username" placeholder="例如：deploy" required spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label>
-        <label id="identity-path">私钥文件路径 <span class="optional">可选</span><input id="identity" name="identity" placeholder="本机私钥的绝对路径" aria-describedby="auth-help" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label>
-        <div id="mobile-key" role="group" aria-labelledby="mobile-key-label" aria-describedby="auth-help" hidden>
-          <span id="mobile-key-label">登录私钥 <span class="optional">可选</span></span>
-          <div class="key-picker">
+        <div class="dialog-heading"><h2 id="dialog-heading" tabindex="-1" autofocus>添加主机</h2><button type="button" class="icon-btn" data-dismiss aria-label="关闭"><i data-icon="x"></i></button></div>
+        <div id="host-badges" role="group" aria-label="主机图标"></div>
+        <div class="host-fields">
+          <label>名称<input id="name" name="name" placeholder="主机名称" required maxlength="128" autocomplete="off" /></label>
+          <label>分组<input id="host-group" name="group" list="host-group-options" placeholder="可选" maxlength="64" autocomplete="off" /></label>
+          <datalist id="host-group-options"></datalist>
+        </div>
+        <div class="host-fields">
+          <label>地址<input id="address" name="address" placeholder="域名或 IP 地址" required spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label>
+          <label>端口<input id="port" name="port" type="number" inputmode="numeric" min="1" max="65535" step="1" value="22" required /></label>
+          <label>用户名<input id="username" name="username" placeholder="SSH 用户名" required spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label>
+          <label id="identity-path">私钥<input id="identity" name="identity" placeholder="本机私钥路径（可选）" aria-describedby="auth-help" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" /></label>
+          <div id="mobile-key" role="group" aria-labelledby="mobile-key-label" aria-describedby="auth-help" hidden>
+            <span id="mobile-key-label">私钥</span>
             <input id="key-file" type="file" hidden />
-            <button type="button" class="btn secondary" id="pick-key">选择文件</button>
             <span id="key-name" role="status"></span>
+            <button type="button" class="text-btn" id="pick-key">选择文件</button>
             <button type="button" class="text-btn" id="clear-key" hidden>移除</button>
           </div>
         </div>
-        <p class="field-help" id="auth-help">留空使用 OpenSSH 的默认密钥、SSH agent 或交互式密码验证。</p>
+        <p class="field-help" id="auth-help">留空使用 OpenSSH 默认密钥、SSH agent 或密码登录。</p>
         <button type="button" class="text-btn" id="forget-key" hidden><i data-icon="fingerprint"></i>移除已保存的主机指纹</button>
         <p id="forget-status" role="status" hidden></p>
-        <p class="field-help" id="preview-note" hidden>当前为浏览器预览。请在 ShellX 应用中保存主机并连接。</p>
+        <p class="field-help" id="preview-note" hidden>当前为浏览器预览。请在 NightPort 应用中保存主机并连接。</p>
         <p id="form-error" class="inline-error" role="alert" hidden></p>
         <div class="dialog-actions"><button type="button" data-dismiss class="btn secondary">取消</button><button type="submit" class="btn primary" id="save-host">保存主机</button></div>
       </form>

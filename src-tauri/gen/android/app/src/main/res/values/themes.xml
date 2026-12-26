@@ -1,6 +1,6 @@
 <resources>
-    <style name="Theme.shellx" parent="Theme.Material3.Light.NoActionBar">
-        <item name="android:windowBackground">@color/shellx_paper</item>
-        <item name="android:windowSplashScreenBackground">@color/shellx_paper</item>
+    <style name="Theme.NightPort" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/nightport_background</item>
+        <item name="android:windowSplashScreenBackground">@color/nightport_background</item>
     </style>
 </resources>

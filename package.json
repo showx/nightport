@@ -1,16 +1,20 @@
 {
-  "name": "shellx",
+  "name": "nightport",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "icons": "node scripts/app-icons.mjs",
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",
-    "test:ui": "npm run build && node --test tests/workspace.test.mjs",
+    "test:ui": "npm run build && node --experimental-strip-types --test tests/ssh-command.test.mjs tests/workspace.test.mjs",
     "android:dev": "tauri android dev --host 127.0.0.1",
     "android:build": "tauri android build --apk",
     "ios:dev": "tauri ios dev",
-    "ios:archive": "tauri ios build --archive-only",
+    "ios:archive": "tauri ios build --archive-only --export-method app-store-connect",
+    "ios:preflight": "node scripts/ios-preflight.mjs",
+    "ios:check": "node --test scripts/ios-preflight.test.mjs && npm run ios:preflight",
+    "ios:materials": "node scripts/ios-store.mjs",
     "ios:build": "tauri ios build --export-method app-store-connect",
     "tauri": "tauri"
   },

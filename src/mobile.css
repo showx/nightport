@@ -1,63 +1,28 @@
 .mobile body {
   height: var(--app-height, 100dvh);
-  min-height: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.mobile main { min-height: 0; }
+.mobile.keyboard-visible body { padding-bottom: 0; }
 .mobile dialog {
   max-height: calc(var(--app-height, 100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
-.mobile #mobile-key { margin-top: 14px; }
-.mobile #forget-key, .mobile #forget-status { margin-top: 9px; padding-left: 0; }
-.mobile .key-picker { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-.mobile #key-name {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  font-size: 13px;
-}
-.mobile .btn, .mobile .text-btn, .mobile .tab-label, .mobile .sort select, .mobile .dock-button { min-height: 44px; }
-.mobile .icon-btn { min-width: 44px; min-height: 44px; }
-.mobile #host-form label input, .mobile .search { min-height: 44px; }
+.mobile #forget-key, .mobile #forget-status { margin-top: 9px; }
+.mobile #mobile-key { gap: 10px; }
+.mobile #mobile-key-label { margin-right: -10px; }
+.mobile #key-name { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); font-size: 15px; }
 .mobile .search kbd { display: none; }
-.mobile #toast { top: calc(env(safe-area-inset-top) + 56px); bottom: auto; pointer-events: none; }
-.mobile #terminal-keys {
-  display: flex;
-  flex: none;
-  overflow-x: auto;
-  gap: 4px;
-  padding: 3px;
-  border-top: 1px solid #344138;
-  background: #1b251f;
-}
-.mobile .terminal-key {
-  flex: 1 0 44px;
-  min-height: 44px;
-  padding: 3px;
-  border: 1px solid #405045;
-  border-radius: 5px;
-  background: #2b3930;
-  color: #e2ebdf;
-  font: 13px var(--mono);
-  touch-action: manipulation;
-}
-.mobile .terminal-key:active { background: #415445; color: var(--lime); }
+.mobile .filters button, .mobile .sort select { min-height: 44px; }
+.mobile #terminal-keys { display: flex; flex: none; overflow-x: auto; gap: 6px; padding: 8px; border-top: 1px solid var(--line); background: var(--surface); }
+.mobile .terminal-key { flex: 1 0 44px; min-height: 44px; padding: 0 4px; border-radius: 10px; background: var(--raised); color: #e4e9ee; font: 13px var(--mono); touch-action: manipulation; }
+.mobile .terminal-key:nth-child(n+4) { font-size: 19px; }
+.mobile .terminal-key:active { background: var(--soft); color: var(--accent); }
 .mobile .terminal-page, .mobile #terminal-workspace { min-height: 0; }
-
-@media (max-width: 700px) {
-  .mobile .terminal-page.has-session { padding: 4px; }
-  .mobile .terminal-heading { margin: 0 0 10px; }
-  .mobile .terminal-page.has-session .terminal-heading { margin: 0; padding: 4px 8px; }
-  .mobile .terminal-pane { inset: 6px 2px 3px 6px; }
-  .mobile .terminal-meta { padding: 4px 8px; font-size: 11px; }
-}
-.mobile.compact-height .topbar,
-.mobile.compact-height .terminal-page.has-session .terminal-heading { display: none; }
-.mobile.compact-height .terminal-page.has-session { padding: 2px; }
-
+.mobile.keyboard-visible .terminal-page.has-session .terminal-heading { display: none; }
+.mobile.compact-height .terminal-page.has-session { padding: 0; }
+.mobile.compact-height .terminal-meta { display: none; }
+.mobile.compact-height .terminal-pane { inset-block: 5px; }
+.mobile.compact-height #terminal-keys { padding-block: 3px; }
+.mobile.compact-height #login-icon { display: none; }
 .ios body { position: fixed; inset: var(--app-top, 0px) 0 auto; }
 .ios dialog {
   top: calc(var(--app-top, 0px) + (var(--app-height, 100dvh) + env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
@@ -65,9 +30,25 @@
   margin-block: 0;
   transform: translateY(-50%);
 }
-/* Keep the visual viewport at its current scale when WebKit focuses an input. */
-.ios #host-form label input, .ios .search input, .ios #terminal-query,
-.ios .settings-fields select, .ios .xterm .xterm-helper-textarea { font-size: 16px; }
-.ios #open-privacy { margin-left: -8px; text-decoration: underline; text-underline-offset: 3px; }
+.ios .search input, .ios #terminal-query, .ios .xterm .xterm-helper-textarea { font-size: 16px; }
 .ios #privacy-content p + p { margin-top: 12px; }
-.ios #terminal-keyboard { align-self: stretch; height: auto; border-left: 1px solid #39483e; border-radius: 0; }
+@media (min-width: 761px) {
+  .mobile .dock {
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    padding-top: calc(38px + env(safe-area-inset-top));
+    overflow-y: auto;
+  }
+  .mobile:not(.keyboard-visible) .dock { margin-bottom: calc(-1 * env(safe-area-inset-bottom)); }
+}
+@media (max-width: 760px) {
+  .mobile .dock { margin-bottom: min(0px, calc(10px - env(safe-area-inset-bottom))); }
+  .mobile.keyboard-visible .dock { margin-bottom: 0; }
+  .mobile.keyboard-visible[data-page=terminal]:has(.has-session) .dock { display: none; }
+  .mobile #host-actions, .mobile #terminal-settings, .mobile #host-dialog, .mobile #import-dialog {
+    width: 100%; max-width: 100%; max-height: calc(var(--app-height, 100dvh) - 10px - env(safe-area-inset-top));
+    top: auto; bottom: calc(100% - var(--app-height, 100dvh) - var(--app-top, 0px));
+    margin: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); transform: none;
+    border-radius: 28px 28px 0 0; animation-name: sheet;
+  }
+}
+@keyframes sheet { from { opacity: .4; translate: 0 45px; } }
